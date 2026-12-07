@@ -168,6 +168,8 @@
     mapTx: 0,
     mapTy: 0,
     activeUuid: '',
+    pingHours: 1,
+    pingCache: new Map(),
     modalUuid: null,
   };
 
@@ -517,36 +519,127 @@
 
   function vuClass(v) { return v >= 80 ? 'is-hot' : v >= 60 ? 'is-warn' : ''; }
 
-  function renderInspector(n) {
+  function buildDemoPing(uuid) {
+    const seed = Array.from(String(uuid)).reduce((a, c) => a + c.charCodeAt(0), 0);
+    return [
+      { name: '电信 · CT', base: 28 + (seed % 35), loss: 0 },
+      { name: '联通 · CU', base: 42 + (seed % 50), loss: seed % 5 === 0 ? 5 : 0 },
+      { name: '移动 · CM', base: 55 + (seed % 65), loss: 0 },
+    ].map((t, ti) => {
+      const vals = [];
+      for (let i = 0; i < 20; i++) {
+        if (t.loss && i === 13) vals.push(-1);
+        else vals.push(Math.max(8, Math.round(t.base + Math.sin(i * 0.8 + ti) * 12 + (seed % 9))));
+      }
+      const valid = vals.filter((v) => v >= 0);
+      const avg = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : 0;
+      const loss = ((vals.length - valid.length) / vals.length) * 100;
+      return { name: t.name, latest: valid[valid.length - 1] ?? -1, avg, loss, vals };
+    });
+  }
+
+  async function fetchPing(uuid, hours) {
+    const key = `${uuid}:${hours}`;
+    if (state.demo) {
+      const d = buildDemoPing(uuid);
+      state.pingCache.set(key, d);
+      paintPingSlot(uuid, d);
+      return;
+    }
+    try {
+      const res = await rpc2('common:getRecords', { uuid, type: 'ping', hours });
+      const tasks = Array.isArray(res?.tasks) ? res.tasks : [];
+      const recs = Array.isArray(res?.records) ? res.records : [];
+      const byTask = new Map();
+      tasks.forEach((t) => byTask.set(t.id, { name: t.name || `Task #${t.id}`, vals: [] }));
+      recs.forEach((r) => {
+        const id = r.task_id ?? r.id;
+        if (!byTask.has(id)) byTask.set(id, { name: r.task_name || `Probe #${id}`, vals: [] });
+        byTask.get(id).vals.push(Number(r.value ?? -1));
+      });
+      const list = Array.from(byTask.values()).map((t) => {
+        const tail = t.vals.slice(-20);
+        const valid = tail.filter((v) => v >= 0);
+        const avg = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : 0;
+        const loss = tail.length ? ((tail.length - valid.length) / tail.length) * 100 : 0;
+        return { name: t.name, latest: valid[valid.length - 1] ?? -1, avg, loss, vals: tail };
+      });
+      state.pingCache.set(key, list);
+      paintPingSlot(uuid, list);
+    } catch (e) {
+      paintPingSlot(uuid, []);
+    }
+  }
+
+  function renderPingRows(list) {
+    if (!list) return `<div class="muted mono" style="font-size:11px;padding:6px 0">正在采集延迟遥测…</div>`;
+    if (!list.length) return `<div class="muted mono" style="font-size:11px;padding:6px 0">该节点暂无延迟探针数据</div>`;
+    return list.map((p) => {
+      const max = Math.max(...p.vals.filter((v) => v >= 0), 100);
+      const bars = (p.vals.length ? p.vals : Array(20).fill(-1)).map((v) => {
+        if (v < 0) return `<i class="is-loss" title="丢包"></i>`;
+        const h = Math.max(12, Math.min(100, (v / max) * 100));
+        const cls = v >= 180 ? 'is-hi' : v >= 80 ? 'is-mid' : '';
+        return `<i class="${cls}" style="height:${h.toFixed(0)}%" title="${v.toFixed(0)} ms"></i>`;
+      }).join('');
+      return `<div class="ping-row">
+        <div class="ping-row__top">
+          <span class="ping-row__name">${esc(p.name)}</span>
+          <span>${p.latest >= 0 ? `${p.latest.toFixed(0)}ms` : 'TIMEOUT'} <span class="muted">avg ${p.avg.toFixed(0)}ms</span>${p.loss > 0 ? ` <span class="red">${p.loss.toFixed(0)}%损</span>` : ''}</span>
+        </div>
+        <div class="ping-bars">${bars}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function paintPingSlot(uuid, list) {
+    if (state.activeUuid !== uuid) return;
+    const slot = $('#ping-slot');
+    if (slot) slot.innerHTML = renderPingRows(list);
+  }
+
+  function renderInspector(n, lockAnim = false) {
     if (!n) return `<div class="inspector"><p class="muted">请选择左侧任意通道以接入主示波器。</p></div>`;
     const hist = state.history.get(n.uuid) || [n.cpu];
     const days = n.expired_at ? Math.max(0, Math.ceil((n.expired_at - Date.now()) / 86400000)) : null;
-    return `<aside class="inspector" id="inspector">
+    const pKey = `${n.uuid}:${state.pingHours}`;
+    const pList = state.pingCache.get(pKey);
+    if (!pList) setTimeout(() => fetchPing(n.uuid, state.pingHours), 0);
+    return `<aside class="inspector" id="inspector" data-insp="${esc(n.uuid)}">
       <div class="inspector__head">
         <span class="node-flag">${flagHtml(n.region)}</span>
         <div style="min-width:0;flex:1">
           <div class="label">Master Oscilloscope · 主示波器</div>
           <h3 style="font-size:16px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.name)}</h3>
         </div>
-        <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}">${n.online ? '在役' : '检修'}</span>
+        <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}" data-if="stamp">${n.online ? '在役' : '检修'}</span>
       </div>
-      <div class="inspector__crt">
+      <div class="inspector__crt ${lockAnim ? 'is-lock' : ''}">
         <div class="inspector__nums">
-          <div><span class="label" style="color:rgba(238,231,215,.55)">CPU</span><b style="color:${n.cpu >= 80 ? '#E04B42' : '#EEE7D7'}">${n.cpu.toFixed(1)}%</b></div>
-          <div><span class="label" style="color:rgba(238,231,215,.55)">RAM</span><b>${n.ram.toFixed(1)}%</b></div>
-          <div><span class="label" style="color:rgba(238,231,215,.55)">DSK</span><b>${n.disk.toFixed(1)}%</b></div>
+          <div><span class="label" style="color:rgba(238,231,215,.55)">CPU</span><b data-if="cpu" style="color:${n.cpu >= 80 ? '#E04B42' : '#EEE7D7'}">${n.cpu.toFixed(1)}%</b></div>
+          <div><span class="label" style="color:rgba(238,231,215,.55)">RAM</span><b data-if="ram">${n.ram.toFixed(1)}%</b></div>
+          <div><span class="label" style="color:rgba(238,231,215,.55)">DSK</span><b data-if="disk">${n.disk.toFixed(1)}%</b></div>
         </div>
-        ${sparkline(hist, n.cpu >= 75 ? '#D9382E' : '#C4A86F')}
+        <div data-if="spark">${sparkline(hist, n.cpu >= 75 ? '#D9382E' : '#C4A86F')}</div>
+      </div>
+      <div class="ping-box">
+        <div class="ping-head">
+          <span class="label">Ping Telemetry · 延迟遥测</span>
+          <div class="ping-tabs">
+            ${[1, 6, 24].map((h) => `<button class="${state.pingHours === h ? 'is-on' : ''}" data-act="ping-h" data-h="${h}">${h}H</button>`).join('')}
+          </div>
+        </div>
+        <div id="ping-slot">${renderPingRows(pList)}</div>
       </div>
       <dl class="inspector__kv">
         <dt>处理器</dt><dd>${esc(n.cpu_name)} (${n.cpu_cores}C)</dd>
         <dt>内存 / 磁盘</dt><dd>${fmtBytes(n.mem_total)} / ${fmtBytes(n.disk_total)}</dd>
         <dt>系统环境</dt><dd>${esc(n.os)} · ${esc(n.virtualization)}</dd>
-        <dt>实时吞吐</dt><dd>↓${fmtSpeed(n.down)} / ↑${fmtSpeed(n.up)}</dd>
-        <dt>累计流量</dt><dd>↓${fmtBytes(n.totalDown)} / ↑${fmtBytes(n.totalUp)}</dd>
-        <dt>系统负载</dt><dd>${esc(n.load)}</dd>
-        <dt>连接数</dt><dd>${esc(n.conn)}</dd>
-        <dt>服役时间</dt><dd>${n.online ? fmtUp(n.uptime) : '离线'}${days != null ? ` · 余 ${days} 天` : ''}</dd>
+        <dt>实时吞吐</dt><dd data-if="net">↓${fmtSpeed(n.down)} / ↑${fmtSpeed(n.up)}</dd>
+        <dt>累计流量</dt><dd data-if="total">↓${fmtBytes(n.totalDown)} / ↑${fmtBytes(n.totalUp)}</dd>
+        <dt>系统负载</dt><dd data-if="load">${esc(n.load)}</dd>
+        <dt>连接数</dt><dd data-if="conn">${esc(n.conn)}</dd>
+        <dt>服役时间</dt><dd data-if="up">${n.online ? fmtUp(n.uptime) : '离线'}${days != null ? ` · 余 ${days} 天` : ''}</dd>
       </dl>
     </aside>`;
   }
@@ -626,7 +719,22 @@
     const insp = $('#inspector');
     if (insp && state.activeUuid) {
       const cur = all.find((x) => x.uuid === state.activeUuid);
-      if (cur) insp.outerHTML = renderInspector(cur);
+      if (cur && insp.dataset.insp === cur.uuid) {
+        const setI = (k, t) => { const e = insp.querySelector(`[data-if="${k}"]`); if (e) e.textContent = t; };
+        setI('cpu', `${cur.cpu.toFixed(1)}%`);
+        setI('ram', `${cur.ram.toFixed(1)}%`);
+        setI('disk', `${cur.disk.toFixed(1)}%`);
+        setI('net', `↓${fmtSpeed(cur.down)} / ↑${fmtSpeed(cur.up)}`);
+        setI('total', `↓${fmtBytes(cur.totalDown)} / ↑${fmtBytes(cur.totalUp)}`);
+        setI('load', cur.load);
+        setI('conn', cur.conn);
+        const days = cur.expired_at ? Math.max(0, Math.ceil((cur.expired_at - Date.now()) / 86400000)) : null;
+        setI('up', `${cur.online ? fmtUp(cur.uptime) : '离线'}${days != null ? ` · 余 ${days} 天` : ''}`);
+        const st = insp.querySelector('[data-if="stamp"]');
+        if (st) { st.className = `stamp ${cur.online ? 'stamp--green' : 'stamp--red'}`; st.textContent = cur.online ? '在役' : '检修'; }
+        const sp = insp.querySelector('[data-if="spark"]');
+        if (sp) sp.innerHTML = sparkline(state.history.get(cur.uuid) || [cur.cpu], cur.cpu >= 75 ? '#D9382E' : '#C4A86F');
+      }
     }
     if (state.modalUuid) renderModal(state.modalUuid);
   }
@@ -704,7 +812,11 @@
       state.activeUuid = el.dataset.id;
       document.querySelectorAll('.blade').forEach((b) => b.classList.toggle('is-active', b.dataset.uuid === state.activeUuid));
       const cur = state.nodes.find((x) => x.uuid === state.activeUuid);
-      const insp = $('#inspector'); if (insp && cur) insp.outerHTML = renderInspector(cur);
+      const insp = $('#inspector'); if (insp && cur) insp.outerHTML = renderInspector(cur, true);
+    } else if (act === 'ping-h') {
+      state.pingHours = Number(el.dataset.h) || 1;
+      document.querySelectorAll('.ping-tabs button').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.h) === state.pingHours));
+      if (state.activeUuid) fetchPing(state.activeUuid, state.pingHours);
     } else if (act === 'detail') {
       state.activeUuid = el.dataset.id;
       renderModal(el.dataset.id);
