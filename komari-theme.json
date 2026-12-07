@@ -2,8 +2,9 @@
   "name": "CCCP",
   "short": "cccp",
   "description": "Central Telemetry Bureau — 苏联构成主义 / 工业现代主义风格 Komari 服务器监控主题",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "author": "Bryant-Xue",
+  "url": "https://github.com/Bryant-Xue/cccp-komari-theme",
   "preview": "preview.svg",
   "configuration": {
     "type": "managed",
