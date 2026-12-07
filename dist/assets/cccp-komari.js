@@ -445,6 +445,25 @@
   function mountShell() {
     if ($('#root')) return;
     $('#app').innerHTML = `
+      <div class="bg-rails" aria-hidden="true">
+        <div class="bg-rail bg-rail--l">
+          <span class="bg-rail__cross">+</span>
+          <span class="bg-rail__txt">SECTOR-04 · TELEMETRY ARCHIVE · 55°45′N 37°37′E</span>
+          <span class="bg-rail__bar"></span>
+          <span class="bg-rail__cross">+</span>
+        </div>
+        <div class="bg-rail bg-rail--r">
+          <span class="bg-rail__cross">+</span>
+          <span class="bg-rail__bar"></span>
+          <span class="bg-rail__txt">FREQ 142.8 MHZ · SYNC LOCKED · CCCP-KOMARI</span>
+          <span class="bg-rail__cross">+</span>
+        </div>
+        <svg class="bg-orbital" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 6"/>
+          <circle cx="100" cy="100" r="64" fill="none" stroke="currentColor" stroke-width="1"/>
+          <polygon fill="currentColor" points="${star6(100, 100, 44, 12.5)}"/>
+        </svg>
+      </div>
       <header class="topbar"><div class="topbar__in">
         <a class="brand" href="#">${logo()}<div><div class="brand__title">${esc(state.siteName)}</div><div class="brand__sub">Central Telemetry Bureau · Komari</div></div></a>
         <div class="topbar__spacer"></div>

@@ -56,11 +56,15 @@
 html { -webkit-text-size-adjust: 100%; overflow-y: scroll; scrollbar-gutter: stable; }
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
   color: var(--text);
   font: 400 14px/1.6 var(--f-body);
   -webkit-font-smoothing: antialiased;
-  transition: background .3s var(--ease), color .3s var(--ease);
+  transition: background-color .3s var(--ease), color .3s var(--ease);
   min-height: 100vh;
 }
 body::before {
@@ -556,6 +560,27 @@ button, input, select { font: inherit; color: inherit; }
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   font: 500 11px var(--f-mono); color: var(--muted); white-space: nowrap;
 }
+
+/* ---------- WIDE-SCREEN SOVIET BLUEPRINT MARGIN RAILS ---------- */
+.bg-rails { position: fixed; inset: 62px 0 0 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.bg-rail {
+  position: absolute; top: 24px; bottom: 24px; width: 36px;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  color: var(--muted); opacity: .55;
+}
+.bg-rail--l { left: 14px; border-right: 1px dashed var(--line-strong); padding-right: 8px; }
+.bg-rail--r { right: 14px; border-left: 1px dashed var(--line-strong); padding-left: 8px; }
+.bg-rail__txt {
+  writing-mode: vertical-rl; font: 600 9.5px/1 var(--f-mono); letter-spacing: .22em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.bg-rail__bar { width: 3px; height: 42px; background: var(--red); opacity: .75; }
+.bg-rail__cross { font: 400 14px/1 var(--f-mono); color: var(--gold); }
+.bg-orbital {
+  position: absolute; right: -120px; bottom: -120px; width: 420px; height: 420px;
+  opacity: .07; color: var(--text);
+}
+@media (max-width: 1480px) { .bg-rail { display: none; } }
 
 @media (max-width: 1040px) {
   .hero { grid-template-columns: 1fr; }
