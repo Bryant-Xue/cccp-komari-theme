@@ -210,8 +210,12 @@
       n.disk = dkTotal > 0 ? (dkUsed / dkTotal) * 100 : (dkUsed <= 100 ? dkUsed : 0);
       n.down = Number(d.net_in ?? d.network?.down ?? 0);
       n.up = Number(d.net_out ?? d.network?.up ?? 0);
-      n.totalUp = Number(d.net_total_up ?? d.network?.totalUp ?? 0);
-      n.totalDown = Number(d.net_total_down ?? d.network?.totalDown ?? 0);
+      n.totalUp = Number(d.net_total_out ?? d.net_total_up ?? d.network?.totalUp ?? 0);
+      n.totalDown = Number(d.net_total_in ?? d.net_total_down ?? d.network?.totalDown ?? 0);
+      n.trafficCycleMode = typeof d.traffic_cycle_mode === 'string' ? d.traffic_cycle_mode : '';
+      n.trafficCycleStart = typeof d.traffic_cycle_start === 'string' ? d.traffic_cycle_start : '';
+      n.trafficCycleEnd = typeof d.traffic_cycle_end === 'string' ? d.traffic_cycle_end : '';
+      n.trafficCalibrated = typeof d.traffic_calibrated === 'boolean' ? d.traffic_calibrated : false;
       n.uptime = Number(d.uptime ?? 0);
       const l1 = d.load ?? d.load?.load1, l5 = d.load5 ?? d.load?.load5, l15 = d.load15 ?? d.load?.load15;
       n.load = l1 != null ? `${Number(l1).toFixed(2)} / ${Number(l5 || 0).toFixed(2)} / ${Number(l15 || 0).toFixed(2)}` : '—';
@@ -269,6 +273,9 @@
               mem_total: Number(x.mem_total) || 0, disk_total: Number(x.disk_total) || 0, os: x.os || 'Linux',
               virtualization: x.virtualization || 'KVM', expired_at: x.expired_at ? Date.parse(x.expired_at) : null,
               tags: parseTags(x.tags), public_remark: String(x.public_remark || '').trim(),
+              trafficLimit: Number(x.traffic_limit) || 0,
+              trafficLimitType: String(x.traffic_limit_type || '').toLowerCase(),
+              trafficCycleMode: '', trafficCycleStart: '', trafficCycleEnd: '', trafficCalibrated: false,
               cpu: 0, ram: 0, disk: 0, up: 0, down: 0, totalUp: 0, totalDown: 0, uptime: 0, load: '—', conn: '—', online: false,
             };
           });
@@ -542,8 +549,25 @@
 
       <footer class="foot">
         <span>Powered by Komari · Theme <a href="https://github.com/Bryant-Xue/cccp-komari-theme" target="_blank" rel="noopener" style="text-decoration:underline">CCCP (cccp-komari-theme)</a></span>
-        <span>v2.3.0 · ${state.demo ? 'DEMO' : 'LIVE'}</span>
+        <span>v2.4.0 · ${state.demo ? 'DEMO' : 'LIVE'}</span>
       </footer>`;
+  }
+
+  function calcTraffic(n) {
+    const t = n.trafficLimitType || '';
+    const u = Number(n.totalUp) || 0, d = Number(n.totalDown) || 0;
+    const used = t === 'up' ? u : t === 'down' ? d : t === 'max' ? Math.max(u, d) : t === 'min' ? Math.min(u, d) : u + d;
+    const badge = t === 'payg' ? 'PAYG' : t === 'fair' ? 'FAIR' : '';
+    let resetText = '';
+    if (n.trafficCycleEnd) {
+      const ts = Date.parse(n.trafficCycleEnd);
+      if (!Number.isNaN(ts)) {
+        const dt = new Date(ts);
+        const left = Math.max(0, Math.ceil((ts - Date.now()) / 86400000));
+        resetText = `重置 ${pad(dt.getMonth() + 1)}.${pad(dt.getDate())} (余${left}d)`;
+      }
+    }
+    return { used, limit: n.trafficLimit || 0, badge, resetText, calibrated: !!n.trafficCalibrated };
   }
 
   function vuClass(v) { return v >= 80 ? 'is-hot' : v >= 60 ? 'is-warn' : ''; }
@@ -667,7 +691,14 @@
         <dt>内存 / 磁盘</dt><dd>${fmtBytes(n.mem_total)} / ${fmtBytes(n.disk_total)}</dd>
         <dt>系统环境</dt><dd>${esc(n.os)} · ${esc(n.virtualization)}</dd>
         <dt>实时吞吐</dt><dd data-if="net">↓${fmtSpeed(n.down)} / ↑${fmtSpeed(n.up)}</dd>
-        <dt>累计流量</dt><dd data-if="total">↓${fmtBytes(n.totalDown)} / ↑${fmtBytes(n.totalUp)}</dd>
+        <dt>累计流量</dt><dd data-if="total">${(() => {
+          const tr = calcTraffic(n);
+          const core = tr.limit > 0 ? `${fmtBytes(tr.used)} / ${fmtBytes(tr.limit)}` : `↓${fmtBytes(n.totalDown)} / ↑${fmtBytes(n.totalUp)}`;
+          const b = tr.badge ? ` <span class="tr-badge">${tr.badge}</span>` : '';
+          const cal = tr.calibrated ? ` <span class="tr-badge tr-badge--cal">已矫正</span>` : '';
+          return core + b + cal;
+        })()}</dd>
+        ${(() => { const tr = calcTraffic(n); return tr.resetText ? `<dt>流量周期</dt><dd data-if="cycle">${esc(tr.resetText)}</dd>` : ''; })()}
         <dt>系统负载</dt><dd data-if="load">${esc(n.load)}</dd>
         <dt>连接数</dt><dd data-if="conn">${esc(n.conn)}</dd>
         <dt>运行时间</dt><dd data-if="up">${n.online ? fmtUp(n.uptime) : '离线'}${days != null ? ` · 余 ${days} 天` : ''}</dd>
@@ -705,7 +736,16 @@
           </div>
           ${(n.tags && n.tags.length) ? `<div class="blade__tags">${n.tags.slice(0, 4).map((t) => `<span class="blade__tag">${esc(t.text)}</span>`).join('')}</div>` : ''}
           <div class="blade__net"><span data-f="down">↓${fmtSpeed(n.down)}</span><span data-f="up-spd">↑${fmtSpeed(n.up)}</span></div>
-          <div class="blade__foot"><span data-f="up">${n.online ? `UP ${fmtUp(n.uptime)}` : '离线'}</span><span>${n.public_remark ? '含备注 · ' : ''}${days != null ? `余 ${days}d` : `总 ${fmtBytes(n.totalDown + n.totalUp)}`}</span></div>
+          <div class="blade__foot"><span data-f="up">${n.online ? `UP ${fmtUp(n.uptime)}` : '离线'}</span><span>${(() => {
+            const tr = calcTraffic(n);
+            const parts = [];
+            if (tr.badge) parts.push(`<span class="tr-badge">${tr.badge}</span>`);
+            if (tr.calibrated) parts.push(`<span class="tr-badge tr-badge--cal">校</span>`);
+            if (tr.limit > 0) parts.push(`${fmtBytes(tr.used)}/${fmtBytes(tr.limit)}`);
+            else if (days != null) parts.push(`余 ${days}d`);
+            else parts.push(`总 ${fmtBytes(tr.used)}`);
+            return parts.join(' ');
+          })()}</span></div>
         </div>`;
       }).join('')}
       </div>

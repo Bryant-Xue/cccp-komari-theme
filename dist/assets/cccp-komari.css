@@ -280,6 +280,13 @@ button, input, select { font: inherit; color: inherit; }
   border: 1px solid var(--line); border-left: 2px solid var(--gold);
   font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
 }
+.tr-badge {
+  display: inline-flex; align-items: center; padding: 1px 5px;
+  font: 700 8.5px/1.35 var(--f-mono); letter-spacing: .08em; text-transform: uppercase;
+  border: 1px solid var(--gold); color: var(--gold); border-radius: 1px;
+}
+.tr-badge--cal { border-color: var(--green); color: var(--green); }
+[data-shift="night"] .tr-badge--cal { border-color: #7FAA5E; color: #7FAA5E; }
 
 /* Right-side sticky Master Oscilloscope Inspector */
 .inspector {
