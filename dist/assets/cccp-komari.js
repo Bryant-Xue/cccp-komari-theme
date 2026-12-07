@@ -43,12 +43,12 @@
     admin: ic('<rect x="3" y="4" width="18" height="16"/><path d="M7 9h4M7 13h10M7 16h6"/>'),
   };
   const TICKER_ITEMS = [
-    '中央遥测通报：全球节点 24 小时值守中',
-    '延迟不是借口，延迟是敌人',
-    '每一颗 CPU 核心，都在为共同的计划运转',
-    '所有中继站心跳数据均已实时归档',
-    '提醒：异常高负载节点将自动标红警示',
-    '人民的算力，人民来监控',
+    '遥测通报：全球节点 24 小时持续监测中',
+    '延迟不是借口，波动即信号',
+    '每一颗 CPU 核心，都在按计划稳定运转',
+    '所有节点心跳与吞吐指标已实时同步',
+    '高负载节点（≥80%）将自动触发深红警示',
+    'Central Command & Control Panel · 构成主义工业遥测主题',
   ];
 
   /* ---------- REGION / FLAG / WORLD MAP HELPERS ---------- */
@@ -153,7 +153,7 @@
 
   const state = {
     siteName: 'CCCP',
-    motto: '每一颗 CPU 核心，都在为共同的计划运转。',
+    motto: '每一颗 CPU 核心，都在按计划稳定运转。',
     demo: DEMO_FORCE,
     group: 'all',
     regionFilter: '',
@@ -468,7 +468,7 @@
         <a class="brand" href="#">${logo()}<div><div class="brand__title">${esc(state.siteName)}</div><div class="brand__sub">Central Telemetry Bureau · Komari</div></div></a>
         <div class="topbar__spacer"></div>
         <span class="live-pill hide-sm"><span class="lamp lamp--on"></span>${state.demo ? '演示遥测 · LIVE' : '实时遥测 · RPC2'}</span>
-        <div class="clock hide-sm">中央标准时 <b id="clock">--:--:--</b></div>
+        <div class="clock hide-sm">标准时 <b id="clock">--:--:--</b></div>
         <a class="icon-btn" href="/admin" title="管理后台 · Admin" aria-label="管理后台">${I.admin}</a>
         <button class="icon-btn" data-act="shift" title="切换日班 / 夜班">${I.moon}</button>
       </div></header>
@@ -491,8 +491,8 @@
       <header class="phead" ${initial ? '' : 'style="animation:none"'}>
         <div class="phead__no" ${initial ? '' : 'style="animation:none"'}>01</div>
         <div class="phead__title" ${initial ? '' : 'style="animation:none"'}>
-          <div class="label">Central Telemetry · 中央遥测监控局</div>
-          <h1>全球中继节点实时态势</h1>
+          <div class="label">Central Telemetry · 遥测监控台</div>
+          <h1>全球节点实时态势</h1>
           <p class="phead__desc">${esc(state.motto)}</p>
         </div>
       </header>
@@ -518,7 +518,7 @@
       <div id="map-slot">${renderMap()}</div>
 
       <div class="toolbar">
-        <div class="seg">${groups.map((g) => `<button class="${state.group === g ? 'is-on' : ''}" data-act="group" data-v="${esc(g)}">${g === 'all' ? '全部战区' : esc(g)}</button>`).join('')}</div>
+        <div class="seg">${groups.map((g) => `<button class="${state.group === g ? 'is-on' : ''}" data-act="group" data-v="${esc(g)}">${g === 'all' ? '全部分组' : esc(g)}</button>`).join('')}</div>
         <input class="input" data-input="q" placeholder="搜索节点 / 区域 / 系统…" value="${esc(state.q)}" style="min-width:210px">
         <select class="select" data-input="sort" aria-label="排序" style="margin-left:auto">
           <option value="default" ${state.sort === 'default' ? 'selected' : ''}>默认通道序</option>
@@ -531,8 +531,8 @@
       <div id="nodes-container">${renderNodes(list)}</div>
 
       <footer class="foot">
-        <span>CCCP · CENTRAL TELEMETRY BUREAU</span>
-        <span>KOMARI PATCHBAY v2.0.0 · ${state.demo ? 'DEMO' : 'ONLINE'}</span>
+        <span>Powered by Komari · Theme <a href="https://github.com/Bryant-Xue/cccp-komari-theme" target="_blank" rel="noopener" style="text-decoration:underline">CCCP (cccp-komari-theme)</a></span>
+        <span>v2.2.1 · ${state.demo ? 'DEMO' : 'LIVE'}</span>
       </footer>`;
   }
 
@@ -631,7 +631,7 @@
           <div class="label">Master Oscilloscope · 主示波器</div>
           <h3 style="font-size:16px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.name)}</h3>
         </div>
-        <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}" data-if="stamp">${n.online ? '在役' : '检修'}</span>
+        <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}" data-if="stamp">${n.online ? '在线' : '离线'}</span>
       </div>
       <div class="inspector__crt ${lockAnim ? 'is-lock' : ''}">
         <div class="inspector__nums">
@@ -658,7 +658,7 @@
         <dt>累计流量</dt><dd data-if="total">↓${fmtBytes(n.totalDown)} / ↑${fmtBytes(n.totalUp)}</dd>
         <dt>系统负载</dt><dd data-if="load">${esc(n.load)}</dd>
         <dt>连接数</dt><dd data-if="conn">${esc(n.conn)}</dd>
-        <dt>服役时间</dt><dd data-if="up">${n.online ? fmtUp(n.uptime) : '离线'}${days != null ? ` · 余 ${days} 天` : ''}</dd>
+        <dt>运行时间</dt><dd data-if="up">${n.online ? fmtUp(n.uptime) : '离线'}${days != null ? ` · 余 ${days} 天` : ''}</dd>
       </dl>
     </aside>`;
   }
@@ -692,7 +692,7 @@
             </div>
           </div>
           <div class="blade__net"><span data-f="down">↓${fmtSpeed(n.down)}</span><span data-f="up-spd">↑${fmtSpeed(n.up)}</span></div>
-          <div class="blade__foot"><span data-f="up">${n.online ? `UP ${fmtUp(n.uptime)}` : '停机检修'}</span><span>${days != null ? `余 ${days}d` : `总 ${fmtBytes(n.totalDown + n.totalUp)}`}</span></div>
+          <div class="blade__foot"><span data-f="up">${n.online ? `UP ${fmtUp(n.uptime)}` : '离线'}</span><span>${days != null ? `余 ${days}d` : `总 ${fmtBytes(n.totalDown + n.totalUp)}`}</span></div>
         </div>`;
       }).join('')}
       </div>
@@ -750,7 +750,7 @@
         const days = cur.expired_at ? Math.max(0, Math.ceil((cur.expired_at - Date.now()) / 86400000)) : null;
         setI('up', `${cur.online ? fmtUp(cur.uptime) : '离线'}${days != null ? ` · 余 ${days} 天` : ''}`);
         const st = insp.querySelector('[data-if="stamp"]');
-        if (st) { st.className = `stamp ${cur.online ? 'stamp--green' : 'stamp--red'}`; st.textContent = cur.online ? '在役' : '检修'; }
+        if (st) { st.className = `stamp ${cur.online ? 'stamp--green' : 'stamp--red'}`; st.textContent = cur.online ? '在线' : '离线'; }
         const sp = insp.querySelector('[data-if="spark"]');
         if (sp) sp.innerHTML = sparkline(state.history.get(cur.uuid) || [cur.cpu], cur.cpu >= 75 ? '#D9382E' : '#C4A86F');
       }

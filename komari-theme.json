@@ -1,8 +1,8 @@
 {
   "name": "CCCP",
   "short": "cccp",
-  "description": "Central Telemetry Bureau — 苏联构成主义 / 工业现代主义风格 Komari 服务器监控主题",
-  "version": "2.2.0",
+  "description": "CCCP (Central Command & Control Panel) — 构成主义 / 工业现代主义 / 复古未来主义风格 Komari 服务器监控主题",
+  "version": "2.2.1",
   "author": "Bryant-Xue",
   "url": "https://github.com/Bryant-Xue/cccp-komari-theme",
   "preview": "preview.svg",
@@ -29,7 +29,7 @@
         "key": "motto",
         "name": "顶部指令标语",
         "type": "string",
-        "default": "每一颗 CPU 核心，都在为共同的计划运转。",
+        "default": "每一颗 CPU 核心，都在按计划稳定运转。",
         "help": "显示在监控总览页眉下方"
       },
       {
