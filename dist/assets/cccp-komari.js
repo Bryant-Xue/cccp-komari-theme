@@ -399,6 +399,9 @@
             </div>` : ''}
         </aside>
       </div>
+      <div class="map-chips">
+        ${Array.from(rMap.values()).map((r) => `<button class="map-chip ${state.mapSelected === r.name ? 'is-on' : ''}" data-act="map-select" data-v="${esc(r.name)}">${flagHtml(r.iso2)}<span>${esc(r.iso2)}</span><span class="muted">${r.online}/${r.nodes.length}</span></button>`).join('')}
+      </div>
     </section>`;
   }
 
@@ -680,6 +683,27 @@
     if (!mapDrag) return;
     mapDrag = null;
     const vp = $('#map-vp'); if (vp) vp.classList.remove('is-drag');
+  });
+  document.addEventListener('wheel', (e) => {
+    const cv = e.target.closest?.('#map-canvas');
+    if (!cv || !state.mapData) return;
+    e.preventDefault();
+    const r = cv.getBoundingClientRect();
+    const mx = ((e.clientX - r.left) / r.width) * state.mapData.w;
+    const my = ((e.clientY - r.top) / r.height) * state.mapData.h;
+    const factor = e.deltaY < 0 ? 1.18 : 0.85;
+    const nz = Math.max(1, Math.min(6, state.mapZoom * factor));
+    const ratio = nz / state.mapZoom;
+    state.mapTx = mx - (mx - state.mapTx) * ratio;
+    state.mapTy = my - (my - state.mapTy) * ratio;
+    state.mapZoom = nz;
+    if (nz <= 1.01) { state.mapZoom = 1; state.mapTx = 0; state.mapTy = 0; }
+    const vp = $('#map-vp'); if (vp) vp.setAttribute('transform', `translate(${state.mapTx.toFixed(1)} ${state.mapTy.toFixed(1)}) scale(${state.mapZoom.toFixed(3)})`);
+  }, { passive: false });
+  document.addEventListener('dblclick', (e) => {
+    if (!e.target.closest?.('#map-canvas')) return;
+    resetMapView();
+    const slot = $('#map-slot'); if (slot) slot.innerHTML = renderMap();
   });
 
   document.documentElement.dataset.shift = localStorage.getItem(SHIFT_KEY) || 'day';
