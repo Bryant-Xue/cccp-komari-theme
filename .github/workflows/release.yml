@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.1.0)'
+        description: 'Release tag (e.g. v1.0.1)'
         required: true
-        default: 'v1.1.0'
+        default: 'v1.0.0'
 
 permissions:
   contents: write
@@ -21,29 +21,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
       - name: Determine tag
         id: meta
         run: |
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
-      - name: Install dependencies & build
+      - name: Validate JS syntax & theme manifest
         run: |
-          npm ci
-          npx tsc --noEmit
-          npx vite build
+          node --check dist/assets/cccp-komari.js
+          node -e "JSON.parse(require('fs').readFileSync('komari-theme.json', 'utf8'))"
 
       - name: Package Komari theme zip
         run: |
           zip -r -X cccp-komari-theme.zip komari-theme.json preview.svg dist -x "*.DS_Store" "*__MACOSX*"
           cp cccp-komari-theme.zip "cccp-komari-theme-${{ steps.meta.outputs.tag }}.zip"
-          unzip -l cccp-komari-theme.zip | tail -n 15
+          unzip -l cccp-komari-theme.zip
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
