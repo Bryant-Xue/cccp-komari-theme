@@ -68,13 +68,13 @@
     ES: 'Spain', PT: 'Portugal', CH: 'Switzerland', SE: 'Sweden', NO: 'Norway', FI: 'Finland', PL: 'Poland',
     CZ: 'Czechia', AT: 'Austria', IE: 'Ireland', BE: 'Belgium', LU: 'Luxembourg', UA: 'Ukraine', RU: 'Russia',
     TR: 'Turkey', IL: 'Israel', AE: 'United Arab Emirates', SA: 'Saudi Arabia', ZA: 'South Africa',
-    CN: 'China', HK: 'China', MO: 'China', TW: 'Taiwan', JP: 'Japan', KR: 'South Korea', SG: 'Malaysia',
+    CN: 'China', HK: 'Hong Kong', MO: 'Hong Kong', TW: 'Taiwan', JP: 'Japan', KR: 'South Korea', SG: 'Singapore',
     MY: 'Malaysia', TH: 'Thailand', VN: 'Vietnam', PH: 'Philippines', ID: 'Indonesia', IN: 'India',
     AU: 'Australia', NZ: 'New Zealand',
   };
-  function flagHtml(iso2, raw) {
-    if (iso2) return `<img src="./assets/flags/${esc(iso2)}.svg" alt="${esc(iso2)}" loading="lazy" onerror="this.replaceWith(document.createTextNode('${esc(iso2)}'))">`;
-    return esc(raw || '··');
+  function flagHtml(iso2) {
+    const code = iso2 && /^[A-Z]{2}$/.test(iso2) ? iso2 : 'UN';
+    return `<img src="./assets/flags/${esc(code)}.svg" alt="${esc(code)}" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='./assets/flags/UN.svg';}">`;
   }
 
   function telemetryDial(pct, label = 'ONLINE RATIO') {
@@ -297,7 +297,13 @@
     const paths = m.countries.map((c) => {
       const on = onlineCountries.has(c.name), off = !on && offlineCountries.has(c.name);
       const cls = `map-land${on ? ' has-online' : off ? ' has-offline' : ''}${state.regionFilter === c.name ? ' is-sel' : ''}`;
-      return `<path class="${cls}" d="${c.pathData}" ${on || off ? `data-act="map-country" data-v="${esc(c.name)}"` : ''}><title>${esc(c.name)}</title></path>`;
+      const act = on || off ? `data-act="map-country" data-v="${esc(c.name)}"` : '';
+      let marker = '';
+      if ((on || off) && c.smallRegionMarker) {
+        const { x, y } = c.smallRegionMarker;
+        marker = `<circle cx="${x}" cy="${y}" r="5.5" style="fill:${on ? 'var(--red)' : 'var(--gold)'};stroke:var(--paper);stroke-width:1.4;cursor:pointer" ${act}><title>${esc(c.name)}</title></circle>`;
+      }
+      return `<path class="${cls}" d="${c.pathData}" ${act}><title>${esc(c.name)}</title></path>${marker}`;
     }).join('');
     return `<section class="panel map-panel">
       <div class="map-head">
@@ -413,23 +419,29 @@
     return `<div class="nodes-grid">${list.map((n, idx) => {
       const days = n.expired_at ? Math.max(0, Math.ceil((n.expired_at - Date.now()) / 86400000)) : null;
       return `<article class="panel node-card ${n.online ? '' : 'is-off'}" data-act="detail" data-id="${esc(n.uuid)}" data-uuid="${esc(n.uuid)}" tabindex="0">
-        <div class="node-head">
-          <span class="node-flag">${flagHtml(n.region, n.rawRegion)}</span>
-          <div class="node-title"><h3>${esc(n.name)}</h3><span class="label">№${pad(idx + 1)} · ${esc(n.group)} · ${esc(n.os)}</span></div>
-          <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}" data-f="stamp">${n.online ? '在役' : '检修'}</span>
+        <div class="node-bar">
+          <span class="node-bar__no">№ ${pad(idx + 1)}</span>
+          <span class="label">${esc(n.region || 'UN')} · ${n.cpu_cores}C / ${fmtBytes(n.mem_total)}</span>
         </div>
-        <div class="bars">
-          <div class="bar-row"><span class="label">CPU</span>${barHtml(n.cpu, 'cpu')}<span class="mono" data-f="cpu" style="text-align:right;font-size:12px">${n.cpu.toFixed(0)}%</span></div>
-          <div class="bar-row"><span class="label">RAM</span>${barHtml(n.ram, 'ram')}<span class="mono" data-f="ram" style="text-align:right;font-size:12px">${n.ram.toFixed(0)}%</span></div>
-          <div class="bar-row"><span class="label">DSK</span>${barHtml(n.disk, 'disk')}<span class="mono" data-f="disk" style="text-align:right;font-size:12px">${n.disk.toFixed(0)}%</span></div>
-        </div>
-        <div class="node-net">
-          <span data-f="down">↓ ${fmtSpeed(n.down)}</span>
-          <span data-f="up-spd" style="text-align:right">↑ ${fmtSpeed(n.up)}</span>
-        </div>
-        <div class="node-foot">
-          <span data-f="up">${n.online ? `UP ${fmtUp(n.uptime)}` : '停机检修'}</span>
-          <span>${days != null ? `余 ${days} 天` : `${n.cpu_cores}C / ${fmtBytes(n.mem_total)}`}</span>
+        <div class="node-body">
+          <div class="node-head">
+            <span class="node-flag">${flagHtml(n.region)}</span>
+            <div class="node-title"><h3>${esc(n.name)}</h3><span class="label">${esc(n.group)} · ${esc(n.os)}</span></div>
+            <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}" data-f="stamp">${n.online ? '在役' : '检修'}</span>
+          </div>
+          <div class="bars">
+            <div class="bar-row"><span class="label">CPU</span>${barHtml(n.cpu, 'cpu')}<span class="mono" data-f="cpu" style="text-align:right;font-size:12px">${n.cpu.toFixed(0)}%</span></div>
+            <div class="bar-row"><span class="label">RAM</span>${barHtml(n.ram, 'ram')}<span class="mono" data-f="ram" style="text-align:right;font-size:12px">${n.ram.toFixed(0)}%</span></div>
+            <div class="bar-row"><span class="label">DSK</span>${barHtml(n.disk, 'disk')}<span class="mono" data-f="disk" style="text-align:right;font-size:12px">${n.disk.toFixed(0)}%</span></div>
+          </div>
+          <div class="node-net">
+            <span data-f="down">↓ ${fmtSpeed(n.down)}</span>
+            <span data-f="up-spd" style="text-align:right">↑ ${fmtSpeed(n.up)}</span>
+          </div>
+          <div class="node-foot">
+            <span data-f="up">${n.online ? `UP ${fmtUp(n.uptime)}` : '停机检修'}</span>
+            <span>${days != null ? `余 ${days} 天` : '长期服役'}</span>
+          </div>
         </div>
       </article>`;
     }).join('')}</div>`;

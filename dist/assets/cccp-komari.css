@@ -201,11 +201,24 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- NODE CARDS ---------- */
 .nodes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--gap); }
 .node-card {
-  padding: 18px 20px; cursor: pointer;
-  transition: transform .18s var(--ease), box-shadow .18s var(--ease);
+  padding: 0; cursor: pointer; overflow: hidden;
+  border-left: 3px solid var(--line-strong);
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-left-color .2s;
 }
-.node-card:hover { transform: translate(-3px, -3px); box-shadow: var(--shadow); }
-.node-card.is-off { opacity: .66; }
+.node-card:hover { transform: translate(-3px, -3px); box-shadow: var(--shadow); border-left-color: var(--red); }
+.node-card.is-off { opacity: .66; border-left-color: var(--red); }
+.node-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 6px 16px 6px 0;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+.node-bar__no {
+  background: var(--inv-bg); color: var(--inv-text);
+  padding: 3px 10px; font: 700 10px var(--f-mono); letter-spacing: .12em;
+}
+.node-card:hover .node-bar__no { background: var(--red); color: var(--paper); }
+.node-body { padding: 14px 18px 16px; }
 .node-card:nth-child(1) { animation-delay: .03s; }
 .node-card:nth-child(2) { animation-delay: .07s; }
 .node-card:nth-child(3) { animation-delay: .11s; }
@@ -216,11 +229,11 @@ button, input, select { font: inherit; color: inherit; }
 
 .node-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .node-flag {
-  width: 36px; height: 26px; display: grid; place-items: center;
+  width: 34px; height: 34px; display: grid; place-items: center;
   background: transparent; color: var(--text);
-  font: 700 10px var(--f-mono); letter-spacing: .06em; flex: none; overflow: hidden;
+  font: 700 10px var(--f-mono); flex: none;
 }
-.node-flag img { width: 34px; height: 34px; object-fit: contain; display: block; }
+.node-flag img { width: 32px; height: 32px; object-fit: contain; display: block; }
 .node-title { min-width: 0; flex: 1; }
 .node-title h3 { font: 700 15px/1.25 var(--f-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .node-title .label { margin-top: 2px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -315,7 +328,9 @@ button, input, select { font: inherit; color: inherit; }
 
 .node-net {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  padding: 10px 0; border-top: 1px dashed var(--line-strong); border-bottom: 1px solid var(--line);
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  border: 1px solid var(--line);
   font: 500 12px var(--f-mono);
 }
 .node-foot {
