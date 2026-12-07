@@ -1,9 +1,9 @@
 {
-  "name": "CCCP · Polaris-VI",
-  "short": "cccp-polaris",
-  "description": "Central Telemetry Bureau of Polaris-VI — 苏联构成主义 / 工业现代主义风格 Komari 服务器监控主题（以 komari-zen-verge 为蓝本）",
+  "name": "CCCP",
+  "short": "cccp",
+  "description": "Central Telemetry Bureau — 苏联构成主义 / 工业现代主义风格 Komari 服务器监控主题",
   "version": "1.0.0",
-  "author": "Polaris-VI",
+  "author": "Bryant-Xue",
   "preview": "preview.svg",
   "configuration": {
     "type": "managed",

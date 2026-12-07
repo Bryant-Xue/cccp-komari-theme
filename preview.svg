@@ -14,5 +14,5 @@
   <polygon fill="#A88B57" points="110,66 114.2,87.2 133.4,81 118.4,94.5 133.4,108 114.2,101.8 110,123 105.8,101.8 86.6,108 101.6,94.5 86.6,81 105.8,87.2"/>
   <text x="510" y="206" fill="#EEE7D7" font-family="Arial Black, sans-serif" font-weight="900" font-size="68" letter-spacing="-2">CCCP</text>
   <text x="512" y="238" fill="#EEE7D7" opacity="0.82" font-family="monospace" font-size="11" letter-spacing="2.5">CENTRAL TELEMETRY BUREAU</text>
-  <text x="512" y="256" fill="#C4A86F" font-family="monospace" font-size="11" letter-spacing="2.5">POLARIS-VI · KOMARI MONITOR</text>
+  <text x="512" y="256" fill="#C4A86F" font-family="monospace" font-size="11" letter-spacing="2.5">KOMARI MONITOR THEME</text>
 </svg>

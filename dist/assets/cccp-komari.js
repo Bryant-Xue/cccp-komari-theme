@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CCCP · Komari — Central Telemetry Bureau of Polaris-VI
+   CCCP · Komari — Central Telemetry Bureau
    Zero-dependency Komari monitoring theme (inspired by komari-zen-verge).
    Connects to Komari /api/public, /api/nodes, /api/clients WS; auto-falls
    back to live-ticking demo telemetry when ?demo or offline.
@@ -100,11 +100,11 @@
     { uuid: 'zarya-07', name: 'ZARYA-07 · 洛杉矶骨干', region: 'US', group: '美洲干线', cpu_name: 'AMD Ryzen 9 7950X', cpu_cores: 8, mem_total: 16 * GB, disk_total: 240 * GB, os: 'Alpine 3.20', virtualization: 'KVM', expired_at: Date.now() + 86400000 * 310, cpu: 64, ram: 71, disk: 52, up: 112e6, down: 380e6, totalUp: 16.4e12, totalDown: 54.1e12, uptime: 86400 * 214, load: '2.45 / 2.12 / 1.98', conn: '1040 / 260', online: true },
     { uuid: 'buran-09', name: 'BURAN-09 · 法兰克福 CN2', region: 'DE', group: '欧洲战区', cpu_name: 'AMD EPYC 9354', cpu_cores: 4, mem_total: 8 * GB, disk_total: 100 * GB, os: 'Debian 12', virtualization: 'KVM', expired_at: Date.now() + 86400000 * 88, cpu: 84, ram: 82, disk: 61, up: 94e6, down: 290e6, totalUp: 11.2e12, totalDown: 33.8e12, uptime: 86400 * 76, load: '3.12 / 2.84 / 2.40', conn: '890 / 190', online: true },
     { uuid: 'buran-10', name: 'BURAN-10 · 伦敦检修站', region: 'GB', group: '欧洲战区', cpu_name: 'Intel Xeon Gold 6338', cpu_cores: 2, mem_total: 4 * GB, disk_total: 50 * GB, os: 'Debian 12', virtualization: 'KVM', expired_at: Date.now() + 86400000 * 15, cpu: 0, ram: 0, disk: 44, up: 0, down: 0, totalUp: 1.4e12, totalDown: 5.2e12, uptime: 0, load: '0.00 / 0.00 / 0.00', conn: '0 / 0', online: false },
-    { uuid: 'polaris-vi', name: 'POLARIS-VI · 北极总站', region: 'PV', group: '极地实验', cpu_name: 'Elbrus-16C · 低温超频', cpu_cores: 16, mem_total: 64 * GB, disk_total: 1024 * GB, os: 'PolarisOS 6.1', virtualization: 'BareMetal', expired_at: Date.now() + 86400000 * 1095, cpu: 12, ram: 24, disk: 18, up: 210e6, down: 640e6, totalUp: 42.0e12, totalDown: 128.5e12, uptime: 86400 * 412, load: '0.44 / 0.41 / 0.39', conn: '1420 / 310', online: true },
+    { uuid: 'arctic-01', name: 'ARCTIC-01 · 极地实验站', region: 'NO', group: '极地实验', cpu_name: 'Elbrus-16C · 低温超频', cpu_cores: 16, mem_total: 64 * GB, disk_total: 1024 * GB, os: 'Debian 12', virtualization: 'BareMetal', expired_at: Date.now() + 86400000 * 1095, cpu: 12, ram: 24, disk: 18, up: 210e6, down: 640e6, totalUp: 42.0e12, totalDown: 128.5e12, uptime: 86400 * 412, load: '0.44 / 0.41 / 0.39', conn: '1420 / 310', online: true },
   ];
 
   const state = {
-    siteName: 'CCCP · Polaris-VI',
+    siteName: 'CCCP',
     motto: '每一颗 CPU 核心，都在为共同的计划运转。',
     demo: DEMO_FORCE,
     group: 'all',
@@ -277,7 +277,7 @@
       <div id="nodes-container">${renderNodes(list)}</div>
 
       <footer class="foot">
-        <span>CCCP · CENTRAL TELEMETRY BUREAU OF POLARIS-VI</span>
+        <span>CCCP · CENTRAL TELEMETRY BUREAU</span>
         <span>KOMARI THEME v1.0.0 · ${state.demo ? 'DEMO' : 'ONLINE'}</span>
       </footer>`;
   }
