@@ -216,12 +216,11 @@ button, input, select { font: inherit; color: inherit; }
 
 .node-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .node-flag {
-  width: 38px; height: 26px; display: grid; place-items: center;
-  background: var(--inv-bg); color: var(--inv-text);
-  border: 1px solid var(--line-strong);
+  width: 36px; height: 26px; display: grid; place-items: center;
+  background: transparent; color: var(--text);
   font: 700 10px var(--f-mono); letter-spacing: .06em; flex: none; overflow: hidden;
 }
-.node-flag img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.node-flag img { width: 34px; height: 34px; object-fit: contain; display: block; }
 .node-title { min-width: 0; flex: 1; }
 .node-title h3 { font: 700 15px/1.25 var(--f-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .node-title .label { margin-top: 2px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -268,6 +267,51 @@ button, input, select { font: inherit; color: inherit; }
 .map-land.has-online:hover { fill: var(--red-hi); }
 .map-land.has-offline { fill: var(--gold); cursor: pointer; }
 .map-land.is-sel { stroke: var(--text); stroke-width: 1.4; }
+
+/* ---------- CONSTRUCTIVIST ACCENTS (TICKER / HAZARD / STAMP / DECO) ---------- */
+.ticker {
+  overflow: hidden; white-space: nowrap;
+  border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong);
+  background: var(--surface); margin-bottom: var(--gap);
+}
+.ticker__track {
+  display: inline-flex; gap: 44px; padding: 8px 0;
+  animation: ticker 52s linear infinite;
+  font: 500 11px var(--f-mono); letter-spacing: .05em;
+}
+.ticker__track span::before { content: "✶"; color: var(--red); margin-right: 10px; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+
+.hazard {
+  height: 7px;
+  background: repeating-linear-gradient(-45deg, var(--ink) 0 7px, var(--gold) 7px 14px);
+}
+[data-shift="night"] .hazard {
+  background: repeating-linear-gradient(-45deg, #000 0 7px, var(--gold) 7px 14px);
+}
+
+.hero { position: relative; overflow: hidden; }
+.hero__deco {
+  position: absolute; right: -56px; top: -56px; width: 240px; height: 240px;
+  border-radius: 50%; border: 1px solid color-mix(in srgb, var(--inv-text) 10%, transparent);
+  pointer-events: none;
+}
+.hero__deco::after {
+  content: ""; position: absolute; inset: 28px; border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--gold) 30%, transparent);
+}
+
+.stamp {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 2px 7px;
+  font: 700 9.5px var(--f-display); letter-spacing: .1em; text-transform: uppercase;
+  border: 1.5px solid currentColor; outline: 1px solid currentColor; outline-offset: 1.5px;
+  transform: rotate(-4deg); white-space: nowrap;
+}
+.stamp--green { color: var(--green); }
+[data-shift="night"] .stamp--green { color: #7FAA5E; }
+.stamp--red { color: var(--red); }
+.node-no { font: 600 10px var(--f-mono); color: var(--muted); letter-spacing: .1em; }
 
 .node-net {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;

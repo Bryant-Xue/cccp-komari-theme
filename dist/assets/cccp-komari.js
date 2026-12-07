@@ -40,7 +40,16 @@
   const I = {
     moon: ic('<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>'),
     close: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+    admin: ic('<rect x="3" y="4" width="18" height="16"/><path d="M7 9h4M7 13h10M7 16h6"/>'),
   };
+  const TICKER_ITEMS = [
+    '中央遥测通报：全球节点 24 小时值守中',
+    '延迟不是借口，延迟是敌人',
+    '每一颗 CPU 核心，都在为共同的计划运转',
+    '所有中继站心跳数据均已实时归档',
+    '提醒：异常高负载节点将自动标红警示',
+    '人民的算力，人民来监控',
+  ];
 
   /* ---------- REGION / FLAG / WORLD MAP HELPERS ---------- */
   function regionToIso2(raw) {
@@ -192,12 +201,22 @@
     });
   }
 
+  async function loadMap() {
+    for (const url of ['./assets/world-map-countries.json', '/assets/world-map-countries.json']) {
+      try {
+        const r = await fetch(url);
+        if (r.ok) {
+          state.mapData = await r.json();
+          const slot = $('#map-slot');
+          if (slot) slot.innerHTML = renderMap();
+          return;
+        }
+      } catch (e) { /* try next */ }
+    }
+  }
+
   async function initData() {
-    fetch('./assets/world-map-countries.json').then((r) => r.ok ? r.json() : null).then((m) => {
-      state.mapData = m;
-      const slot = $('#map-slot');
-      if (slot && m) slot.innerHTML = renderMap();
-    }).catch(() => {});
+    loadMap();
 
     if (!DEMO_FORCE) {
       try {
@@ -264,7 +283,9 @@
   }
 
   function renderMap() {
-    if (!state.mapData) return '';
+    if (!state.mapData) {
+      return `<section class="panel map-panel"><div class="map-head"><span class="label">§02 · 全球部署态势 · World Map</span><span class="label">加载世界地图中…</span></div></section>`;
+    }
     const onlineCountries = new Set();
     const offlineCountries = new Set();
     state.nodes.forEach((n) => {
@@ -302,6 +323,7 @@
         <div class="topbar__spacer"></div>
         <span class="live-pill hide-sm"><span class="lamp lamp--on"></span>${state.demo ? '演示遥测 · LIVE' : '实时遥测 · RPC2'}</span>
         <div class="clock hide-sm">中央标准时 <b id="clock">--:--:--</b></div>
+        <a class="icon-btn" href="/admin" title="管理后台 · Admin" aria-label="管理后台">${I.admin}</a>
         <button class="icon-btn" data-act="shift" title="切换日班 / 夜班">${I.moon}</button>
       </div></header>
       <main class="page" id="root"></main>
@@ -329,7 +351,10 @@
         </div>
       </header>
 
+      <div class="ticker" aria-hidden="true"><div class="ticker__track">${[...TICKER_ITEMS, ...TICKER_ITEMS].map((t) => `<span>${esc(t)}</span>`).join('')}</div></div>
+
       <section class="panel panel--ink hero" id="hero-box" ${initial ? '' : 'style="animation:none"'}>
+        <div class="hero__deco"></div>
         <div>
           <div class="label">§01 · 全网运行汇总 · Fleet Telemetry</div>
           <h2 id="hero-headline" style="font-size:clamp(20px,2.2vw,26px);margin-top:8px">${online} / ${all.length} 台节点正在按计划值守</h2>
@@ -343,6 +368,7 @@
         <div class="hero__dial" id="hero-dial">${telemetryDial(ratio)}</div>
       </section>
 
+      <div class="hazard" style="margin-top:var(--gap)"></div>
       <div id="map-slot">${renderMap()}</div>
 
       <div class="toolbar">
@@ -384,13 +410,13 @@
         </tr>`).join('')}
       </tbody></table></div></section>`;
     }
-    return `<div class="nodes-grid">${list.map((n) => {
+    return `<div class="nodes-grid">${list.map((n, idx) => {
       const days = n.expired_at ? Math.max(0, Math.ceil((n.expired_at - Date.now()) / 86400000)) : null;
       return `<article class="panel node-card ${n.online ? '' : 'is-off'}" data-act="detail" data-id="${esc(n.uuid)}" data-uuid="${esc(n.uuid)}" tabindex="0">
         <div class="node-head">
           <span class="node-flag">${flagHtml(n.region, n.rawRegion)}</span>
-          <div class="node-title"><h3>${esc(n.name)}</h3><span class="label">${esc(n.group)} · ${esc(n.os)}</span></div>
-          <span class="lamp lamp--${n.online ? 'on' : 'off'}" data-f="lamp" title="${n.online ? '在线' : '离线'}"></span>
+          <div class="node-title"><h3>${esc(n.name)}</h3><span class="label">№${pad(idx + 1)} · ${esc(n.group)} · ${esc(n.os)}</span></div>
+          <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}" data-f="stamp">${n.online ? '在役' : '检修'}</span>
         </div>
         <div class="bars">
           <div class="bar-row"><span class="label">CPU</span>${barHtml(n.cpu, 'cpu')}<span class="mono" data-f="cpu" style="text-align:right;font-size:12px">${n.cpu.toFixed(0)}%</span></div>
@@ -430,6 +456,8 @@
       card.classList.toggle('is-off', !n.online);
       const lamp = card.querySelector('[data-f="lamp"]');
       if (lamp) lamp.className = `lamp lamp--${n.online ? 'on' : 'off'}`;
+      const st = card.querySelector('[data-f="stamp"]');
+      if (st) { st.className = `stamp ${n.online ? 'stamp--green' : 'stamp--red'}`; st.textContent = n.online ? '在役' : '检修'; }
       const setBar = (k, v) => {
         const el = card.querySelector(`[data-bar="${k}"]`);
         if (el) {
