@@ -269,17 +269,86 @@ button, input, select { font: inherit; color: inherit; }
 .bar-fill.is-warn { background: var(--amber); }
 .bar-fill.is-hot { background: var(--red); }
 
-/* ---------- WORLD MAP PANEL ---------- */
-.map-panel { margin-top: var(--gap); padding: 18px 22px; }
+/* ---------- WORLD MAP PANEL (aligned with komari-zen-verge v1.3.10) ---------- */
+.map-panel { margin-top: var(--gap); padding: 18px 22px; overflow: hidden; }
 .map-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-.map-svg { width: 100%; max-height: 300px; display: block; }
-.map-sphere { fill: color-mix(in srgb, var(--bg) 70%, transparent); stroke: var(--line-strong); stroke-width: 1; }
-.map-grat { fill: none; stroke: var(--line); stroke-width: .7; }
-.map-land { fill: color-mix(in srgb, var(--text) 12%, transparent); stroke: var(--bg); stroke-width: .5; transition: fill .2s, opacity .2s; }
-.map-land.has-online { fill: var(--red); cursor: pointer; }
-.map-land.has-online:hover { fill: var(--red-hi); }
-.map-land.has-offline { fill: var(--gold); cursor: pointer; }
-.map-land.is-sel { stroke: var(--text); stroke-width: 1.4; }
+.map-legend { display: flex; align-items: center; gap: 14px; font: 500 10.5px var(--f-mono); color: var(--muted); flex-wrap: wrap; }
+.map-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+.map-stage {
+  display: grid; grid-template-columns: minmax(0, 1fr) 0px; gap: 0;
+  aspect-ratio: 25 / 14; max-height: 460px; width: 100%;
+  transition: grid-template-columns .34s var(--ease), gap .34s var(--ease);
+}
+.map-stage.has-side { grid-template-columns: minmax(0, 1fr) 310px; gap: 16px; }
+.map-canvas {
+  position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  border: 1px solid var(--line-strong); overflow: hidden; user-select: none;
+}
+.map-svg { width: 100%; height: 100%; display: block; cursor: grab; }
+.map-svg:active { cursor: grabbing; }
+.map-viewport { transition: transform .42s var(--ease); transform-origin: 0 0; }
+.map-viewport.is-drag { transition: none; }
+.map-sphere { fill: color-mix(in srgb, var(--bg) 82%, transparent); stroke: var(--line-strong); stroke-width: .9; }
+.map-grat { fill: none; stroke: var(--line); stroke-width: .55; }
+.map-land { fill: color-mix(in srgb, var(--text) 13%, transparent); stroke: var(--bg); stroke-width: .45; transition: fill .2s; }
+.map-land.st-online { fill: var(--green); cursor: pointer; }
+[data-shift="night"] .map-land.st-online { fill: #5E9C3E; }
+.map-land.st-online:hover { filter: brightness(1.15); }
+.map-land.st-partial { fill: var(--amber); cursor: pointer; }
+.map-land.st-offline { fill: var(--red); cursor: pointer; }
+.map-land.is-sel { stroke: var(--text); stroke-width: 1.2; filter: brightness(1.12); }
+
+.map-ctrls {
+  position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; z-index: 4;
+}
+.map-ctrls button {
+  width: 28px; height: 28px; display: grid; place-items: center;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--line-strong); font: 700 13px var(--f-mono); cursor: pointer;
+}
+.map-ctrls button:hover { background: var(--inv-bg); color: var(--inv-text); }
+
+.map-tip {
+  position: absolute; pointer-events: none; z-index: 5;
+  padding: 6px 10px; background: var(--ink); color: var(--paper);
+  border: 1px solid var(--gold); font: 500 11px var(--f-mono);
+  white-space: nowrap; display: none; box-shadow: 4px 4px 0 rgba(0, 0, 0, .25);
+}
+
+.map-side {
+  min-width: 0; min-height: 0; overflow: hidden;
+  border: 1px solid transparent; background: var(--bg);
+  display: flex; flex-direction: column; opacity: 0;
+  transition: opacity .28s var(--ease), border-color .28s var(--ease);
+}
+.map-stage.has-side .map-side { opacity: 1; border-color: var(--line-strong); }
+.map-side__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 14px; background: var(--inv-bg); color: var(--inv-text);
+}
+.map-side__list {
+  flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+}
+.map-side__item {
+  padding: 10px 12px; background: var(--surface); border: 1px solid var(--line);
+  cursor: pointer; transition: border-color .15s, transform .15s;
+}
+.map-side__item:hover { border-color: var(--red); transform: translateX(2px); }
+.map-side__foot {
+  padding: 10px 12px; border-top: 1px solid var(--line); display: flex; gap: 8px;
+}
+.map-btn {
+  flex: 1; height: 32px; border: 1px solid var(--line-strong); background: var(--surface);
+  color: var(--text); font: 600 11.5px var(--f-body); cursor: pointer;
+}
+.map-btn--red { background: var(--red); color: var(--paper); border-color: var(--red); }
+
+@media (max-width: 900px) {
+  .map-stage, .map-stage.has-side { grid-template-columns: 1fr; aspect-ratio: auto; max-height: none; gap: 12px; }
+  .map-canvas { aspect-ratio: 25 / 14; }
+  .map-side { max-height: 300px; }
+}
 
 /* ---------- CONSTRUCTIVIST ACCENTS (TICKER / HAZARD / STAMP / DECO) ---------- */
 .ticker {

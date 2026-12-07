@@ -62,16 +62,16 @@
     }
     return '';
   }
-  const ISO2_TO_COUNTRY = {
-    US: 'United States of America', CA: 'Canada', MX: 'Mexico', BR: 'Brazil', AR: 'Argentina', CL: 'Chile',
-    GB: 'United Kingdom', UK: 'United Kingdom', DE: 'Germany', FR: 'France', NL: 'Netherlands', IT: 'Italy',
-    ES: 'Spain', PT: 'Portugal', CH: 'Switzerland', SE: 'Sweden', NO: 'Norway', FI: 'Finland', PL: 'Poland',
-    CZ: 'Czechia', AT: 'Austria', IE: 'Ireland', BE: 'Belgium', LU: 'Luxembourg', UA: 'Ukraine', RU: 'Russia',
-    TR: 'Turkey', IL: 'Israel', AE: 'United Arab Emirates', SA: 'Saudi Arabia', ZA: 'South Africa',
-    CN: 'China', HK: 'Hong Kong', MO: 'Hong Kong', TW: 'Taiwan', JP: 'Japan', KR: 'South Korea', SG: 'Singapore',
-    MY: 'Malaysia', TH: 'Thailand', VN: 'Vietnam', PH: 'Philippines', ID: 'Indonesia', IN: 'India',
-    AU: 'Australia', NZ: 'New Zealand',
+  const REGION_OVERRIDES = {
+    US: 'United States of America', TR: 'Turkey', MO: 'Macao', HK: 'Hong Kong', TW: 'Taiwan',
+    GB: 'United Kingdom', UK: 'United Kingdom', KR: 'South Korea', RU: 'Russia', SG: 'Singapore',
   };
+  const regionNamesEn = typeof Intl !== 'undefined' && Intl.DisplayNames ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+  function iso2ToMapName(iso2) {
+    if (!iso2 || iso2 === 'UN') return '';
+    if (REGION_OVERRIDES[iso2]) return REGION_OVERRIDES[iso2];
+    try { return regionNamesEn?.of(iso2)?.trim() || ''; } catch (e) { return ''; }
+  }
   function flagHtml(iso2) {
     const code = iso2 && /^[A-Z]{2}$/.test(iso2) ? iso2 : 'UN';
     return `<img src="./assets/flags/${esc(code)}.svg" alt="${esc(code)}" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='./assets/flags/UN.svg';}">`;
@@ -147,6 +147,10 @@
     nodes: [],
     history: new Map(),
     mapData: null,
+    mapSelected: '',
+    mapZoom: 1,
+    mapTx: 0,
+    mapTy: 0,
     modalUuid: null,
   };
 
@@ -274,7 +278,7 @@
   function filteredNodes() {
     const q = state.q.toLowerCase();
     const list = state.nodes.filter((n) => (state.group === 'all' || n.group === state.group)
-      && (!state.regionFilter || (ISO2_TO_COUNTRY[n.region] || '') === state.regionFilter)
+      && (!state.regionFilter || iso2ToMapName(n.region) === state.regionFilter)
       && (!q || `${n.name} ${n.region} ${n.group} ${n.os}`.toLowerCase().includes(q)));
     if (state.sort === 'cpu') return [...list].sort((a, b) => b.cpu - a.cpu);
     if (state.sort === 'ram') return [...list].sort((a, b) => b.ram - a.ram);
@@ -282,42 +286,119 @@
     return list;
   }
 
+  function buildRegionMap() {
+    const map = new Map();
+    state.nodes.forEach((n) => {
+      const name = iso2ToMapName(n.region);
+      if (!name) return;
+      let r = map.get(name);
+      if (!r) { r = { name, iso2: n.region, online: 0, offline: 0, nodes: [] }; map.set(name, r); }
+      r.nodes.push(n);
+      if (n.online) r.online++; else r.offline++;
+    });
+    map.forEach((r) => { r.status = r.online === 0 ? 'offline' : r.offline === 0 ? 'online' : 'partial'; });
+    return map;
+  }
+
+  function focusCountry(name) {
+    if (!state.mapData) return;
+    const c = state.mapData.countries.find((x) => x.name === name);
+    if (!c) return;
+    const W = state.mapData.w, H = state.mapData.h;
+    let cx = W / 2, cy = H / 2, z = 2.6;
+    if (c.smallRegionMarker) {
+      cx = c.smallRegionMarker.x; cy = c.smallRegionMarker.y; z = 5.2;
+    } else if (c.bounds) {
+      const [minX, minY, maxX, maxY] = c.bounds;
+      cx = (minX + maxX) / 2; cy = (minY + maxY) / 2;
+      const bw = Math.max(18, maxX - minX), bh = Math.max(14, maxY - minY);
+      z = Math.max(1.8, Math.min(5.2, Math.min((W * 0.55) / bw, (H * 0.55) / bh)));
+    }
+    state.mapZoom = z;
+    state.mapTx = W / 2 - cx * z;
+    state.mapTy = H / 2 - cy * z;
+  }
+
+  function resetMapView() {
+    state.mapSelected = '';
+    state.mapZoom = 1; state.mapTx = 0; state.mapTy = 0;
+  }
+
   function renderMap() {
     if (!state.mapData) {
       return `<section class="panel map-panel"><div class="map-head"><span class="label">§02 · 全球部署态势 · World Map</span><span class="label">加载世界地图中…</span></div></section>`;
     }
-    const onlineCountries = new Set();
-    const offlineCountries = new Set();
-    state.nodes.forEach((n) => {
-      const c = ISO2_TO_COUNTRY[n.region];
-      if (!c) return;
-      if (n.online) onlineCountries.add(c); else offlineCountries.add(c);
-    });
+    const rMap = buildRegionMap();
     const m = state.mapData;
     const paths = m.countries.map((c) => {
-      const on = onlineCountries.has(c.name), off = !on && offlineCountries.has(c.name);
-      const cls = `map-land${on ? ' has-online' : off ? ' has-offline' : ''}${state.regionFilter === c.name ? ' is-sel' : ''}`;
-      const act = on || off ? `data-act="map-country" data-v="${esc(c.name)}"` : '';
+      const info = rMap.get(c.name);
+      const st = info ? ` st-${info.status}` : '';
+      const sel = state.mapSelected === c.name ? ' is-sel' : '';
+      const act = info ? `data-act="map-select" data-v="${esc(c.name)}"` : '';
+      const tip = info ? `data-tip="${esc(c.name)} · ${info.online}/${info.nodes.length} 在线"` : '';
       let marker = '';
-      if ((on || off) && c.smallRegionMarker) {
+      if (info && c.smallRegionMarker) {
         const { x, y } = c.smallRegionMarker;
-        marker = `<circle cx="${x}" cy="${y}" r="5.5" style="fill:${on ? 'var(--red)' : 'var(--gold)'};stroke:var(--paper);stroke-width:1.4;cursor:pointer" ${act}><title>${esc(c.name)}</title></circle>`;
+        const fill = info.status === 'online' ? 'var(--green)' : info.status === 'partial' ? 'var(--amber)' : 'var(--red)';
+        marker = `<circle cx="${x}" cy="${y}" r="5" style="fill:${fill};stroke:var(--paper);stroke-width:1.4;cursor:pointer" ${act} ${tip}/>`;
       }
-      return `<path class="${cls}" d="${c.pathData}" ${act}><title>${esc(c.name)}</title></path>${marker}`;
+      return `<path class="map-land${st}${sel}" d="${c.pathData}" ${act} ${tip}/>${marker}`;
     }).join('');
+    const selInfo = state.mapSelected ? rMap.get(state.mapSelected) : null;
+    const tf = `translate(${state.mapTx.toFixed(1)} ${state.mapTy.toFixed(1)}) scale(${state.mapZoom.toFixed(3)})`;
     return `<section class="panel map-panel">
       <div class="map-head">
-        <div><span class="label">§02 · 全球部署态势 · World Map</span></div>
         <div style="display:flex;align-items:center;gap:12px">
-          ${state.regionFilter ? `<button class="tag tag--red" style="cursor:pointer" data-act="map-clear">筛选：${esc(state.regionFilter)} ×</button>` : ''}
-          <span class="label">${onlineCountries.size} 个活跃区域</span>
+          <span class="label">§02 · 全球部署态势 · World Map</span>
+          ${state.regionFilter ? `<button class="tag tag--red" style="cursor:pointer" data-act="map-clear">已筛选：${esc(state.regionFilter)} ×</button>` : ''}
+        </div>
+        <div class="map-legend">
+          <span><i style="background:var(--green)"></i>全部在线</span>
+          <span><i style="background:var(--amber)"></i>部分离线</span>
+          <span><i style="background:var(--red)"></i>全部离线</span>
+          <span>共 ${rMap.size} 个区域</span>
         </div>
       </div>
-      <svg class="map-svg" viewBox="0 0 ${m.w} ${m.h}" role="img" aria-label="全球节点分布图">
-        <path class="map-sphere" d="${m.spherePath}"/>
-        <path class="map-grat" d="${m.graticulePath}"/>
-        ${paths}
-      </svg>
+      <div class="map-stage ${selInfo ? 'has-side' : ''}">
+        <div class="map-canvas" id="map-canvas">
+          <svg class="map-svg" viewBox="0 0 ${m.w} ${m.h}" role="img" aria-label="全球节点分布图">
+            <g class="map-viewport" id="map-vp" transform="${tf}">
+              <path class="map-sphere" d="${m.spherePath}"/>
+              <path class="map-grat" d="${m.graticulePath}"/>
+              ${paths}
+            </g>
+          </svg>
+          <div class="map-tip" id="map-tip"></div>
+          <div class="map-ctrls">
+            <button data-act="map-zoom" data-d="1.35" title="放大">+</button>
+            <button data-act="map-zoom" data-d="0.74" title="缩小">−</button>
+            <button data-act="map-reset" title="重置视角">↺</button>
+          </div>
+        </div>
+        <aside class="map-side">
+          ${selInfo ? `
+            <div class="map-side__head">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                <span class="node-flag" style="width:26px;height:26px">${flagHtml(selInfo.iso2)}</span>
+                <div style="min-width:0"><div class="label" style="color:rgba(238,231,215,.6)">Region · 区域详情</div><b style="font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(selInfo.name)}</b></div>
+              </div>
+              <button class="icon-btn" style="width:28px;height:28px" data-act="map-reset" aria-label="关闭">${I.close}</button>
+            </div>
+            <div class="map-side__list">
+              ${selInfo.nodes.map((n) => `<div class="map-side__item" data-act="detail" data-id="${esc(n.uuid)}">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+                  <b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.name)}</b>
+                  <span class="lamp lamp--${n.online ? 'on' : 'off'}"></span>
+                </div>
+                <div class="mono muted" style="font-size:11px">CPU ${n.cpu.toFixed(0)}% · RAM ${n.ram.toFixed(0)}% · ↓${fmtSpeed(n.down)}</div>
+              </div>`).join('')}
+            </div>
+            <div class="map-side__foot">
+              <button class="map-btn map-btn--red" data-act="map-filter" data-v="${esc(selInfo.name)}">${state.regionFilter === selInfo.name ? '取消列表筛选' : '筛选下方节点'}</button>
+              <button class="map-btn" data-act="map-reset">重置地图</button>
+            </div>` : ''}
+        </aside>
+      </div>
     </section>`;
   }
 
@@ -529,8 +610,32 @@
       localStorage.setItem(SHIFT_KEY, next);
     } else if (act === 'group') { state.group = el.dataset.v; render(); }
     else if (act === 'view') { state.view = el.dataset.v; localStorage.setItem(VIEW_KEY, state.view); render(); }
-    else if (act === 'map-country') { state.regionFilter = state.regionFilter === el.dataset.v ? '' : el.dataset.v; render(); }
-    else if (act === 'map-clear') { state.regionFilter = ''; render(); }
+    else if (act === 'map-select') {
+      const v = el.dataset.v;
+      if (state.mapSelected === v) resetMapView();
+      else { state.mapSelected = v; focusCountry(v); }
+      const slot = $('#map-slot'); if (slot) slot.innerHTML = renderMap();
+    } else if (act === 'map-filter') {
+      state.regionFilter = state.regionFilter === el.dataset.v ? '' : el.dataset.v;
+      const slot = $('#map-slot'); if (slot) slot.innerHTML = renderMap();
+      $('#nodes-container').innerHTML = renderNodes(filteredNodes());
+    } else if (act === 'map-zoom') {
+      const d = Number(el.dataset.d) || 1, W = state.mapData?.w || 1000, H = state.mapData?.h || 560;
+      const nz = Math.max(1, Math.min(6, state.mapZoom * d));
+      const ratio = nz / state.mapZoom;
+      state.mapTx = W / 2 - (W / 2 - state.mapTx) * ratio;
+      state.mapTy = H / 2 - (H / 2 - state.mapTy) * ratio;
+      state.mapZoom = nz;
+      if (nz <= 1.01) { state.mapZoom = 1; state.mapTx = 0; state.mapTy = 0; }
+      const vp = $('#map-vp'); if (vp) vp.setAttribute('transform', `translate(${state.mapTx.toFixed(1)} ${state.mapTy.toFixed(1)}) scale(${state.mapZoom.toFixed(3)})`);
+    } else if (act === 'map-reset') {
+      resetMapView();
+      const slot = $('#map-slot'); if (slot) slot.innerHTML = renderMap();
+    } else if (act === 'map-clear') {
+      state.regionFilter = '';
+      const slot = $('#map-slot'); if (slot) slot.innerHTML = renderMap();
+      $('#nodes-container').innerHTML = renderNodes(filteredNodes());
+    }
     else if (act === 'detail') { renderModal(el.dataset.id); }
     else if (act === 'close-modal') { state.modalUuid = null; $('#modal-slot').innerHTML = ''; }
   });
@@ -541,6 +646,41 @@
     if (e.target.dataset?.input === 'sort') { state.sort = e.target.value; $('#nodes-container').innerHTML = renderNodes(filteredNodes()); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { state.modalUuid = null; $('#modal-slot').innerHTML = ''; } });
+
+  let mapDrag = null;
+  document.addEventListener('pointerdown', (e) => {
+    const cv = e.target.closest('#map-canvas');
+    if (!cv || e.target.closest('.map-ctrls') || state.mapZoom <= 1.01) return;
+    mapDrag = { x: e.clientX, y: e.clientY, tx: state.mapTx, ty: state.mapTy, rect: cv.getBoundingClientRect() };
+    const vp = $('#map-vp'); if (vp) vp.classList.add('is-drag');
+  });
+  document.addEventListener('pointermove', (e) => {
+    const tip = $('#map-tip');
+    if (tip) {
+      const hit = e.target.closest?.('[data-tip]');
+      if (hit && !mapDrag) {
+        const cv = $('#map-canvas');
+        if (cv) {
+          const r = cv.getBoundingClientRect();
+          tip.textContent = hit.dataset.tip;
+          tip.style.display = 'block';
+          tip.style.left = `${Math.min(r.width - 150, Math.max(8, e.clientX - r.left + 12))}px`;
+          tip.style.top = `${Math.max(8, e.clientY - r.top - 32)}px`;
+        }
+      } else tip.style.display = 'none';
+    }
+    if (!mapDrag || !state.mapData) return;
+    const dx = ((e.clientX - mapDrag.x) / mapDrag.rect.width) * state.mapData.w;
+    const dy = ((e.clientY - mapDrag.y) / mapDrag.rect.height) * state.mapData.h;
+    state.mapTx = mapDrag.tx + dx;
+    state.mapTy = mapDrag.ty + dy;
+    const vp = $('#map-vp'); if (vp) vp.setAttribute('transform', `translate(${state.mapTx.toFixed(1)} ${state.mapTy.toFixed(1)}) scale(${state.mapZoom.toFixed(3)})`);
+  });
+  document.addEventListener('pointerup', () => {
+    if (!mapDrag) return;
+    mapDrag = null;
+    const vp = $('#map-vp'); if (vp) vp.classList.remove('is-drag');
+  });
 
   document.documentElement.dataset.shift = localStorage.getItem(SHIFT_KEY) || 'day';
   setInterval(() => {
