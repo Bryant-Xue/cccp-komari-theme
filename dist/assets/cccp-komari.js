@@ -167,6 +167,7 @@
     mapZoom: 1,
     mapTx: 0,
     mapTy: 0,
+    activeUuid: '',
     modalUuid: null,
   };
 
@@ -480,77 +481,90 @@
       <div class="toolbar">
         <div class="seg">${groups.map((g) => `<button class="${state.group === g ? 'is-on' : ''}" data-act="group" data-v="${esc(g)}">${g === 'all' ? '全部战区' : esc(g)}</button>`).join('')}</div>
         <input class="input" data-input="q" placeholder="搜索节点 / 区域 / 系统…" value="${esc(state.q)}" style="min-width:210px">
-        <select class="select" data-input="sort" aria-label="排序">
-          <option value="default" ${state.sort === 'default' ? 'selected' : ''}>默认排序</option>
+        <select class="select" data-input="sort" aria-label="排序" style="margin-left:auto">
+          <option value="default" ${state.sort === 'default' ? 'selected' : ''}>默认通道序</option>
           <option value="cpu" ${state.sort === 'cpu' ? 'selected' : ''}>按 CPU 负载</option>
           <option value="ram" ${state.sort === 'ram' ? 'selected' : ''}>按内存占用</option>
           <option value="net" ${state.sort === 'net' ? 'selected' : ''}>按实时吞吐</option>
         </select>
-        <div class="seg" style="margin-left:auto">
-          <button class="${state.view === 'grid' ? 'is-on' : ''}" data-act="view" data-v="grid">卡片矩阵</button>
-          <button class="${state.view === 'table' ? 'is-on' : ''}" data-act="view" data-v="table">工业表格</button>
-        </div>
       </div>
 
       <div id="nodes-container">${renderNodes(list)}</div>
 
       <footer class="foot">
         <span>CCCP · CENTRAL TELEMETRY BUREAU</span>
-        <span>KOMARI THEME v1.2.0 · ${state.demo ? 'DEMO' : 'ONLINE'}</span>
+        <span>KOMARI PATCHBAY v2.0.0 · ${state.demo ? 'DEMO' : 'ONLINE'}</span>
       </footer>`;
   }
 
+  function vuClass(v) { return v >= 80 ? 'is-hot' : v >= 60 ? 'is-warn' : ''; }
+
+  function renderInspector(n) {
+    if (!n) return `<div class="inspector"><p class="muted">请选择左侧任意通道以接入主示波器。</p></div>`;
+    const hist = state.history.get(n.uuid) || [n.cpu];
+    const days = n.expired_at ? Math.max(0, Math.ceil((n.expired_at - Date.now()) / 86400000)) : null;
+    return `<aside class="inspector" id="inspector">
+      <div class="inspector__head">
+        <span class="node-flag">${flagHtml(n.region)}</span>
+        <div style="min-width:0;flex:1">
+          <div class="label">Master Oscilloscope · 主示波器</div>
+          <h3 style="font-size:16px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.name)}</h3>
+        </div>
+        <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}">${n.online ? '在役' : '检修'}</span>
+      </div>
+      <div class="inspector__crt">
+        <div class="inspector__nums">
+          <div><span class="label" style="color:rgba(238,231,215,.55)">CPU</span><b style="color:${n.cpu >= 80 ? '#E04B42' : '#EEE7D7'}">${n.cpu.toFixed(1)}%</b></div>
+          <div><span class="label" style="color:rgba(238,231,215,.55)">RAM</span><b>${n.ram.toFixed(1)}%</b></div>
+          <div><span class="label" style="color:rgba(238,231,215,.55)">DSK</span><b>${n.disk.toFixed(1)}%</b></div>
+        </div>
+        ${sparkline(hist, n.cpu >= 75 ? '#D9382E' : '#C4A86F')}
+      </div>
+      <dl class="inspector__kv">
+        <dt>处理器</dt><dd>${esc(n.cpu_name)} (${n.cpu_cores}C)</dd>
+        <dt>内存 / 磁盘</dt><dd>${fmtBytes(n.mem_total)} / ${fmtBytes(n.disk_total)}</dd>
+        <dt>系统环境</dt><dd>${esc(n.os)} · ${esc(n.virtualization)}</dd>
+        <dt>实时吞吐</dt><dd>↓${fmtSpeed(n.down)} / ↑${fmtSpeed(n.up)}</dd>
+        <dt>累计流量</dt><dd>↓${fmtBytes(n.totalDown)} / ↑${fmtBytes(n.totalUp)}</dd>
+        <dt>系统负载</dt><dd>${esc(n.load)}</dd>
+        <dt>连接数</dt><dd>${esc(n.conn)}</dd>
+        <dt>服役时间</dt><dd>${n.online ? fmtUp(n.uptime) : '离线'}${days != null ? ` · 余 ${days} 天` : ''}</dd>
+      </dl>
+    </aside>`;
+  }
+
   function renderNodes(list) {
-    if (!list.length) return `<div class="panel" style="padding:48px;text-align:center"><p class="muted">当前筛选条件下暂无节点档案。</p></div>`;
-    if (state.view === 'table') {
-      return `<section class="panel"><div class="table-wrap"><table class="table"><thead><tr><th>状态</th><th>节点名称</th><th>战区</th><th>CPU</th><th>内存</th><th>磁盘</th><th>实时下/上行</th><th>运行时间</th></tr></thead><tbody>
-        ${list.map((n) => `<tr data-act="detail" data-id="${esc(n.uuid)}" data-uuid="${esc(n.uuid)}">
-          <td><span class="lamp lamp--${n.online ? 'on' : 'off'}" data-f="lamp"></span></td>
-          <td><div style="display:flex;align-items:center;gap:10px"><span class="node-flag" style="width:30px;height:21px">${flagHtml(n.region, n.rawRegion)}</span><b>${esc(n.name)}</b></div></td>
-          <td><span class="tag tag--gold">${esc(n.group)}</span></td>
-          <td class="mono" data-f="cpu">${n.cpu.toFixed(1)}%</td>
-          <td class="mono" data-f="ram">${n.ram.toFixed(1)}%</td>
-          <td class="mono" data-f="disk">${n.disk.toFixed(1)}%</td>
-          <td class="mono" data-f="net">↓${fmtSpeed(n.down)} / ↑${fmtSpeed(n.up)}</td>
-          <td class="mono muted" data-f="up">${n.online ? fmtUp(n.uptime) : '离线'}</td>
-        </tr>`).join('')}
-      </tbody></table></div></section>`;
-    }
-    return `<div class="nodes-grid">${list.map((n, idx) => {
-      const days = n.expired_at ? Math.max(0, Math.ceil((n.expired_at - Date.now()) / 86400000)) : null;
-      return `<article class="panel node-card ${n.online ? '' : 'is-off'}" data-act="detail" data-id="${esc(n.uuid)}" data-uuid="${esc(n.uuid)}" tabindex="0">
-        <div class="node-bar">
-          <span class="node-bar__no">№ ${pad(idx + 1)}</span>
-          <span class="label">${esc(n.region || 'UN')} · ${n.cpu_cores}C / ${fmtBytes(n.mem_total)}</span>
-        </div>
-        <div class="node-body">
-          <div class="node-head">
-            <span class="node-flag">${flagHtml(n.region)}</span>
-            <div class="node-title"><h3>${esc(n.name)}</h3><span class="label">${esc(n.group)} · ${esc(n.os)}</span></div>
-            <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}" data-f="stamp">${n.online ? '在役' : '检修'}</span>
+    if (!list.length) return `<div class="panel" style="padding:48px;text-align:center"><p class="muted">当前筛选条件下暂无遥测通道。</p></div>`;
+    if (!state.activeUuid || !list.some((x) => x.uuid === state.activeUuid)) state.activeUuid = list[0].uuid;
+    const activeNode = list.find((x) => x.uuid === state.activeUuid) || list[0];
+    return `<section class="console-deck">
+      <div class="rack">${list.map((n, idx) => `
+        <div class="blade ${n.uuid === activeNode.uuid ? 'is-active' : ''} ${n.online ? '' : 'is-off'}" data-act="select-blade" data-id="${esc(n.uuid)}" data-uuid="${esc(n.uuid)}" tabindex="0">
+          <div class="blade__top">
+            <span class="blade__ch">CH-${pad(idx + 1)}</span>
+            <span class="lamp lamp--${n.online ? 'on' : 'off'}" data-f="lamp"></span>
           </div>
-          <div class="node-scope">
-            <div>
-              <div class="label" style="margin-bottom:4px">CPU 遥测</div>
-              <div class="node-scope__val" data-f="cpu-big">${n.cpu.toFixed(0)}<small>%</small></div>
+          <div class="blade__id">
+            <span class="node-flag" style="width:28px;height:28px">${flagHtml(n.region)}</span>
+            <div style="min-width:0"><div class="blade__name">${esc(n.name)}</div><div class="label" style="font-size:9px">${esc(n.group)}</div></div>
+          </div>
+          <div class="vu-row">
+            <div class="vu-bars" title="CPU / RAM / DSK">
+              <div class="vu-col"><i data-vu="cpu" class="${vuClass(n.cpu)}" style="height:${Math.max(4, n.cpu).toFixed(0)}%"></i></div>
+              <div class="vu-col"><i data-vu="ram" class="${vuClass(n.ram)}" style="height:${Math.max(4, n.ram).toFixed(0)}%"></i></div>
+              <div class="vu-col"><i data-vu="disk" class="${vuClass(n.disk)}" style="height:${Math.max(4, n.disk).toFixed(0)}%"></i></div>
             </div>
-            <div data-f="scope">${miniScope(state.history.get(n.uuid), n.cpu >= 75)}</div>
+            <div class="vu-meta">
+              <div>C <span data-f="cpu">${n.cpu.toFixed(0)}%</span></div>
+              <div>R <span data-f="ram">${n.ram.toFixed(0)}%</span></div>
+              <div>D <span data-f="disk">${n.disk.toFixed(0)}%</span></div>
+            </div>
           </div>
-          <div class="bars">
-            <div class="bar-row"><span class="label">RAM</span>${barHtml(n.ram, 'ram')}<span class="mono" data-f="ram" style="text-align:right;font-size:12px">${n.ram.toFixed(0)}%</span></div>
-            <div class="bar-row"><span class="label">DSK</span>${barHtml(n.disk, 'disk')}<span class="mono" data-f="disk" style="text-align:right;font-size:12px">${n.disk.toFixed(0)}%</span></div>
-          </div>
-          <div class="node-net">
-            <span data-f="down">↓ ${fmtSpeed(n.down)}</span>
-            <span data-f="up-spd" style="text-align:right">↑ ${fmtSpeed(n.up)}</span>
-          </div>
-          <div class="node-foot">
-            <span data-f="up">${n.online ? `UP ${fmtUp(n.uptime)}` : '停机检修'}</span>
-            <span>${days != null ? `余 ${days} 天` : '长期服役'}</span>
-          </div>
-        </div>
-      </article>`;
-    }).join('')}</div>`;
+          <div class="blade__net"><span data-f="down">↓${fmtSpeed(n.down)}</span><span data-f="up-spd">↑${fmtSpeed(n.up)}</span></div>
+        </div>`).join('')}
+      </div>
+      ${renderInspector(activeNode)}
+    </section>`;
   }
 
   /* In-place DOM update: updates metrics smoothly without replacing nodes or replaying animations */
@@ -576,29 +590,23 @@
       if (lamp) lamp.className = `lamp lamp--${n.online ? 'on' : 'off'}`;
       const st = card.querySelector('[data-f="stamp"]');
       if (st) { st.className = `stamp ${n.online ? 'stamp--green' : 'stamp--red'}`; st.textContent = n.online ? '在役' : '检修'; }
-      const setBar = (k, v) => {
-        const el = card.querySelector(`[data-bar="${k}"]`);
-        if (el) {
-          const c = Math.max(0, Math.min(100, v));
-          el.style.width = `${c.toFixed(1)}%`;
-          el.className = `bar-fill ${c >= 80 ? 'is-hot' : c >= 60 ? 'is-warn' : ''}`;
-        }
+      const setVu = (k, v) => {
+        const el = card.querySelector(`[data-vu="${k}"]`);
+        if (el) { el.style.height = `${Math.max(4, Math.min(100, v)).toFixed(0)}%`; el.className = vuClass(v); }
       };
-      setBar('cpu', n.cpu); setBar('ram', n.ram); setBar('disk', n.disk);
-      const isTable = card.tagName === 'TR';
+      setVu('cpu', n.cpu); setVu('ram', n.ram); setVu('disk', n.disk);
       const setTxt = (k, t) => { const e = card.querySelector(`[data-f="${k}"]`); if (e) e.textContent = t; };
-      setTxt('cpu', isTable ? `${n.cpu.toFixed(1)}%` : `${n.cpu.toFixed(0)}%`);
-      const cb = card.querySelector('[data-f="cpu-big"]');
-      if (cb) cb.innerHTML = `${n.cpu.toFixed(0)}<small>%</small>`;
-      const sc = card.querySelector('[data-f="scope"]');
-      if (sc) sc.innerHTML = miniScope(state.history.get(n.uuid), n.cpu >= 75);
-      setTxt('ram', isTable ? `${n.ram.toFixed(1)}%` : `${n.ram.toFixed(0)}%`);
-      setTxt('disk', isTable ? `${n.disk.toFixed(1)}%` : `${n.disk.toFixed(0)}%`);
-      setTxt('down', `↓ ${fmtSpeed(n.down)}`);
-      setTxt('up-spd', `↑ ${fmtSpeed(n.up)}`);
-      setTxt('net', `↓${fmtSpeed(n.down)} / ↑${fmtSpeed(n.up)}`);
-      setTxt('up', n.online ? (isTable ? fmtUp(n.uptime) : `UP ${fmtUp(n.uptime)}`) : (isTable ? '离线' : '停机检修'));
+      setTxt('cpu', `${n.cpu.toFixed(0)}%`);
+      setTxt('ram', `${n.ram.toFixed(0)}%`);
+      setTxt('disk', `${n.disk.toFixed(0)}%`);
+      setTxt('down', `↓${fmtSpeed(n.down)}`);
+      setTxt('up-spd', `↑${fmtSpeed(n.up)}`);
     });
+    const insp = $('#inspector');
+    if (insp && state.activeUuid) {
+      const cur = all.find((x) => x.uuid === state.activeUuid);
+      if (cur) insp.outerHTML = renderInspector(cur);
+    }
     if (state.modalUuid) renderModal(state.modalUuid);
   }
 
@@ -665,7 +673,15 @@
       const slot = $('#map-slot'); if (slot) slot.innerHTML = renderMap();
       $('#nodes-container').innerHTML = renderNodes(filteredNodes());
     }
-    else if (act === 'detail') { renderModal(el.dataset.id); }
+    else if (act === 'select-blade') {
+      state.activeUuid = el.dataset.id;
+      document.querySelectorAll('.blade').forEach((b) => b.classList.toggle('is-active', b.dataset.uuid === state.activeUuid));
+      const cur = state.nodes.find((x) => x.uuid === state.activeUuid);
+      const insp = $('#inspector'); if (insp && cur) insp.outerHTML = renderInspector(cur);
+    } else if (act === 'detail') {
+      state.activeUuid = el.dataset.id;
+      renderModal(el.dataset.id);
+    }
     else if (act === 'close-modal') { state.modalUuid = null; $('#modal-slot').innerHTML = ''; }
   });
   document.addEventListener('input', (e) => {

@@ -199,41 +199,94 @@ button, input, select { font: inherit; color: inherit; }
 .tag--gold { border-color: var(--gold); color: var(--gold); }
 .tag--red { background: var(--red); color: var(--paper); border-color: var(--red); }
 
-/* ---------- NODE CARDS ---------- */
-.nodes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--gap); }
-.node-card {
-  padding: 0; cursor: pointer; overflow: hidden;
-  transition: transform .22s var(--ease), box-shadow .22s var(--ease), border-color .22s;
+/* ---------- SOVIET TELEMETRY PATCHBAY & MASTER OSCILLOSCOPE (v2.0) ---------- */
+.console-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) 390px;
+  gap: 0;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  align-items: start;
 }
-.node-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--red); }
-.node-card.is-off { opacity: .68; }
-.node-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 7px 18px 7px 14px;
+.rack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  border-right: 1px solid var(--line-strong);
+}
+.blade {
+  position: relative;
+  padding: 14px 16px;
+  border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  background: var(--surface);
+  cursor: pointer;
+  transition: background .18s var(--ease);
 }
-.node-bar__no {
-  color: var(--red);
-  font: 700 10.5px var(--f-mono); letter-spacing: .12em;
+.blade:hover { background: color-mix(in srgb, var(--surface-2) 65%, transparent); }
+.blade.is-active {
+  background: var(--inv-bg);
+  color: var(--inv-text);
 }
-.node-body { padding: 15px 18px 17px; }
-.node-scope {
-  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center;
-  padding: 10px 12px; margin-bottom: 12px;
-  background: color-mix(in srgb, var(--bg) 80%, transparent);
-  border: 1px solid var(--line);
+.blade.is-active .label, .blade.is-active .muted { color: color-mix(in srgb, var(--inv-text) 58%, transparent); }
+.blade.is-active::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--red);
 }
-.node-scope__val { font: 900 28px/1 var(--f-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.node-scope__val small { font: 600 11px var(--f-mono); opacity: .6; margin-left: 2px; }
-.node-scope__svg { width: 100%; height: 42px; display: block; }
-.node-card:nth-child(1) { animation-delay: .03s; }
-.node-card:nth-child(2) { animation-delay: .07s; }
-.node-card:nth-child(3) { animation-delay: .11s; }
-.node-card:nth-child(4) { animation-delay: .15s; }
-.node-card:nth-child(5) { animation-delay: .19s; }
-.node-card:nth-child(6) { animation-delay: .23s; }
-.node-card:nth-child(n+7) { animation-delay: .27s; }
+.blade.is-off { opacity: .62; }
+.blade__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.blade__ch { font: 700 10px var(--f-mono); letter-spacing: .12em; color: var(--red); }
+.blade.is-active .blade__ch { color: var(--gold-hi); }
+.blade__id { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; min-width: 0; }
+.blade__name { font: 700 14px/1.2 var(--f-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Vertical 3-channel Soviet VU equalizer */
+.vu-row {
+  display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: end;
+  padding: 8px 10px; background: color-mix(in srgb, var(--bg) 70%, transparent);
+  border: 1px solid var(--line); margin-bottom: 10px;
+}
+.blade.is-active .vu-row { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .14); }
+.vu-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; height: 42px; align-items: end; }
+.vu-col {
+  position: relative; height: 100%; background: color-mix(in srgb, currentColor 12%, transparent);
+  display: flex; align-items: flex-end;
+}
+.vu-col i {
+  display: block; width: 100%; background: currentColor;
+  transition: height .38s var(--ease), background-color .2s;
+}
+.vu-col i.is-warn { background: var(--amber); }
+.vu-col i.is-hot { background: var(--red); }
+.vu-meta { font: 600 11px/1.45 var(--f-mono); text-align: right; }
+.blade__net { display: flex; justify-content: space-between; font: 500 11px var(--f-mono); opacity: .78; }
+
+/* Right-side sticky Master Oscilloscope Inspector */
+.inspector {
+  position: sticky; top: 76px;
+  padding: 20px;
+  background: var(--surface);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.inspector__head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line-strong); }
+.inspector__crt {
+  position: relative; padding: 14px;
+  background: #141312; color: #EEE7D7;
+  border: 1px solid var(--line-strong);
+}
+.inspector__crt::after {
+  content: ""; position: absolute; top: 0; right: 0; width: 12px; height: 12px;
+  background: var(--red); clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.inspector__nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.inspector__nums b { display: block; font: 900 22px/1.1 var(--f-display); margin-top: 3px; }
+.inspector__kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 12px; }
+.inspector__kv dt { font: 600 10px/1.8 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.inspector__kv dd { margin: 0; text-align: right; font-family: var(--f-mono); font-weight: 500; word-break: break-word; }
+
+@media (max-width: 1080px) {
+  .console-deck { grid-template-columns: 1fr; }
+  .rack { border-right: 0; border-bottom: 1px solid var(--line-strong); }
+  .inspector { position: static; }
+}
 
 .node-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .node-flag {
