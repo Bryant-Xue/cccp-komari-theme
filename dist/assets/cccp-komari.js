@@ -109,6 +109,22 @@
     return `<span class="bar-track"><span class="bar-fill ${cls}" data-bar="${key}" style="width:${v.toFixed(1)}%"></span></span>`;
   }
 
+  function miniScope(series, hot) {
+    const W = 180, H = 42, p = 3;
+    const arr = series && series.length > 1 ? series : [0, 0];
+    const pts = arr.map((v, i) => {
+      const x = p + ((W - p * 2) * i) / (arr.length - 1);
+      const y = H - p - ((H - p * 2) * Math.max(0, Math.min(100, v))) / 100;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const c = hot ? 'var(--red)' : 'var(--gold)';
+    return `<svg class="node-scope__svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="currentColor" opacity=".12" stroke-dasharray="3 3"/>
+      <polygon points="${p},${H - p} ${pts.join(' ')} ${W - p},${H - p}" style="fill:${c}" opacity=".16"/>
+      <polyline points="${pts.join(' ')}" fill="none" style="stroke:${c}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+    </svg>`;
+  }
+
   function sparkline(series, color = 'var(--red)') {
     const W = 680, H = 136, p = 14;
     const pts = series.map((v, i) => {
@@ -513,8 +529,14 @@
             <div class="node-title"><h3>${esc(n.name)}</h3><span class="label">${esc(n.group)} · ${esc(n.os)}</span></div>
             <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}" data-f="stamp">${n.online ? '在役' : '检修'}</span>
           </div>
+          <div class="node-scope">
+            <div>
+              <div class="label" style="margin-bottom:4px">CPU 遥测</div>
+              <div class="node-scope__val" data-f="cpu-big">${n.cpu.toFixed(0)}<small>%</small></div>
+            </div>
+            <div data-f="scope">${miniScope(state.history.get(n.uuid), n.cpu >= 75)}</div>
+          </div>
           <div class="bars">
-            <div class="bar-row"><span class="label">CPU</span>${barHtml(n.cpu, 'cpu')}<span class="mono" data-f="cpu" style="text-align:right;font-size:12px">${n.cpu.toFixed(0)}%</span></div>
             <div class="bar-row"><span class="label">RAM</span>${barHtml(n.ram, 'ram')}<span class="mono" data-f="ram" style="text-align:right;font-size:12px">${n.ram.toFixed(0)}%</span></div>
             <div class="bar-row"><span class="label">DSK</span>${barHtml(n.disk, 'disk')}<span class="mono" data-f="disk" style="text-align:right;font-size:12px">${n.disk.toFixed(0)}%</span></div>
           </div>
@@ -566,6 +588,10 @@
       const isTable = card.tagName === 'TR';
       const setTxt = (k, t) => { const e = card.querySelector(`[data-f="${k}"]`); if (e) e.textContent = t; };
       setTxt('cpu', isTable ? `${n.cpu.toFixed(1)}%` : `${n.cpu.toFixed(0)}%`);
+      const cb = card.querySelector('[data-f="cpu-big"]');
+      if (cb) cb.innerHTML = `${n.cpu.toFixed(0)}<small>%</small>`;
+      const sc = card.querySelector('[data-f="scope"]');
+      if (sc) sc.innerHTML = miniScope(state.history.get(n.uuid), n.cpu >= 75);
       setTxt('ram', isTable ? `${n.ram.toFixed(1)}%` : `${n.ram.toFixed(0)}%`);
       setTxt('disk', isTable ? `${n.disk.toFixed(1)}%` : `${n.disk.toFixed(0)}%`);
       setTxt('down', `↓ ${fmtSpeed(n.down)}`);

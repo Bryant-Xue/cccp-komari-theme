@@ -218,6 +218,15 @@ button, input, select { font: inherit; color: inherit; }
   font: 700 10.5px var(--f-mono); letter-spacing: .12em;
 }
 .node-body { padding: 15px 18px 17px; }
+.node-scope {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center;
+  padding: 10px 12px; margin-bottom: 12px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  border: 1px solid var(--line);
+}
+.node-scope__val { font: 900 28px/1 var(--f-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.node-scope__val small { font: 600 11px var(--f-mono); opacity: .6; margin-left: 2px; }
+.node-scope__svg { width: 100%; height: 42px; display: block; }
 .node-card:nth-child(1) { animation-delay: .03s; }
 .node-card:nth-child(2) { animation-delay: .07s; }
 .node-card:nth-child(3) { animation-delay: .11s; }
@@ -288,15 +297,15 @@ button, input, select { font: inherit; color: inherit; }
 .map-svg:active { cursor: grabbing; }
 .map-viewport { transition: transform .42s var(--ease); transform-origin: 0 0; }
 .map-viewport.is-drag { transition: none; }
-.map-sphere { fill: color-mix(in srgb, var(--bg) 82%, transparent); stroke: var(--line-strong); stroke-width: .9; }
-.map-grat { fill: none; stroke: var(--line); stroke-width: .55; }
-.map-land { fill: color-mix(in srgb, var(--text) 13%, transparent); stroke: var(--bg); stroke-width: .45; transition: fill .2s; }
+.map-sphere { fill: color-mix(in srgb, var(--bg) 82%, transparent); stroke: var(--line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map-grat { fill: none; stroke: var(--line); stroke-width: .7; vector-effect: non-scaling-stroke; }
+.map-land { fill: color-mix(in srgb, var(--text) 13%, transparent); stroke: var(--bg); stroke-width: .7; vector-effect: non-scaling-stroke; transition: fill .2s; }
 .map-land.st-online { fill: var(--green); cursor: pointer; }
 [data-shift="night"] .map-land.st-online { fill: #5E9C3E; }
 .map-land.st-online:hover { filter: brightness(1.15); }
 .map-land.st-partial { fill: var(--amber); cursor: pointer; }
 .map-land.st-offline { fill: var(--red); cursor: pointer; }
-.map-land.is-sel { stroke: var(--text); stroke-width: 1.2; filter: brightness(1.12); }
+.map-land.is-sel { stroke: var(--red); stroke-width: 1.6; vector-effect: non-scaling-stroke; filter: brightness(1.08); }
 
 .map-ctrls {
   position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; z-index: 4;
