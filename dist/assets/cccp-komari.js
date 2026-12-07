@@ -317,14 +317,32 @@
     return map;
   }
 
+  // Mainland focus overrides (ignoring distant overseas exclaves like French Guiana / Alaska / Chukotka)
+  const MAINLAND_FOCUS = {
+    'United States of America': [235, 198, 2.9],
+    'France': [506, 174, 4.6],
+    'Russia': [655, 118, 2.2],
+    'Netherlands': [514, 152, 5.2],
+    'United Kingdom': [492, 148, 4.8],
+    'Norway': [525, 116, 3.8],
+    'Denmark': [524, 142, 5.0],
+    'Spain': [488, 196, 4.6],
+    'Portugal': [476, 198, 5.2],
+    'Canada': [250, 130, 2.4],
+    'China': [768, 218, 2.7],
+    'Australia': [838, 392, 2.9],
+  };
+
   function focusCountry(name) {
     if (!state.mapData) return;
     const c = state.mapData.countries.find((x) => x.name === name);
     if (!c) return;
     const W = state.mapData.w, H = state.mapData.h;
     let cx = W / 2, cy = H / 2, z = 2.6;
-    if (c.smallRegionMarker) {
-      cx = c.smallRegionMarker.x; cy = c.smallRegionMarker.y; z = 5.2;
+    if (MAINLAND_FOCUS[name]) {
+      [cx, cy, z] = MAINLAND_FOCUS[name];
+    } else if (c.smallRegionMarker) {
+      cx = c.smallRegionMarker.x; cy = c.smallRegionMarker.y; z = 5.4;
     } else if (c.bounds) {
       const [minX, minY, maxX, maxY] = c.bounds;
       cx = (minX + maxX) / 2; cy = (minY + maxY) / 2;
@@ -538,30 +556,33 @@
     if (!state.activeUuid || !list.some((x) => x.uuid === state.activeUuid)) state.activeUuid = list[0].uuid;
     const activeNode = list.find((x) => x.uuid === state.activeUuid) || list[0];
     return `<section class="console-deck">
-      <div class="rack">${list.map((n, idx) => `
-        <div class="blade ${n.uuid === activeNode.uuid ? 'is-active' : ''} ${n.online ? '' : 'is-off'}" data-act="select-blade" data-id="${esc(n.uuid)}" data-uuid="${esc(n.uuid)}" tabindex="0">
+      <div class="rack">${list.map((n, idx) => {
+        const days = n.expired_at ? Math.max(0, Math.ceil((n.expired_at - Date.now()) / 86400000)) : null;
+        return `<div class="blade ${n.uuid === activeNode.uuid ? 'is-active' : ''} ${n.online ? '' : 'is-off'}" data-act="select-blade" data-id="${esc(n.uuid)}" data-uuid="${esc(n.uuid)}" tabindex="0">
           <div class="blade__top">
-            <span class="blade__ch">CH-${pad(idx + 1)}</span>
+            <span class="blade__ch">CH-${pad(idx + 1)} · ${n.cpu_cores}C/${fmtBytes(n.mem_total).replace(/\s+/g, '')}</span>
             <span class="lamp lamp--${n.online ? 'on' : 'off'}" data-f="lamp"></span>
           </div>
           <div class="blade__id">
             <span class="node-flag" style="width:28px;height:28px">${flagHtml(n.region)}</span>
-            <div style="min-width:0"><div class="blade__name">${esc(n.name)}</div><div class="label" style="font-size:9px">${esc(n.group)}</div></div>
+            <div style="min-width:0"><div class="blade__name">${esc(n.name)}</div><div class="label" style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.group)} · ${esc(n.os)}</div></div>
           </div>
           <div class="vu-row">
             <div class="vu-bars" title="CPU / RAM / DSK">
-              <div class="vu-col"><i data-vu="cpu" class="${vuClass(n.cpu)}" style="height:${Math.max(4, n.cpu).toFixed(0)}%"></i></div>
-              <div class="vu-col"><i data-vu="ram" class="${vuClass(n.ram)}" style="height:${Math.max(4, n.ram).toFixed(0)}%"></i></div>
-              <div class="vu-col"><i data-vu="disk" class="${vuClass(n.disk)}" style="height:${Math.max(4, n.disk).toFixed(0)}%"></i></div>
+              <div class="vu-chan"><div class="vu-col"><i data-vu="cpu" class="${vuClass(n.cpu)}" style="height:${Math.max(4, n.cpu).toFixed(0)}%"></i></div><span class="vu-lbl">C</span></div>
+              <div class="vu-chan"><div class="vu-col"><i data-vu="ram" class="${vuClass(n.ram)}" style="height:${Math.max(4, n.ram).toFixed(0)}%"></i></div><span class="vu-lbl">R</span></div>
+              <div class="vu-chan"><div class="vu-col"><i data-vu="disk" class="${vuClass(n.disk)}" style="height:${Math.max(4, n.disk).toFixed(0)}%"></i></div><span class="vu-lbl">D</span></div>
             </div>
             <div class="vu-meta">
-              <div>C <span data-f="cpu">${n.cpu.toFixed(0)}%</span></div>
-              <div>R <span data-f="ram">${n.ram.toFixed(0)}%</span></div>
-              <div>D <span data-f="disk">${n.disk.toFixed(0)}%</span></div>
+              <span>CPU</span><span data-f="cpu">${n.cpu.toFixed(0)}%</span>
+              <span>RAM</span><span data-f="ram">${n.ram.toFixed(0)}%</span>
+              <span>DSK</span><span data-f="disk">${n.disk.toFixed(0)}%</span>
             </div>
           </div>
           <div class="blade__net"><span data-f="down">↓${fmtSpeed(n.down)}</span><span data-f="up-spd">↑${fmtSpeed(n.up)}</span></div>
-        </div>`).join('')}
+          <div class="blade__foot"><span data-f="up">${n.online ? `UP ${fmtUp(n.uptime)}` : '停机检修'}</span><span>${days != null ? `余 ${days}d` : `总 ${fmtBytes(n.totalDown + n.totalUp)}`}</span></div>
+        </div>`;
+      }).join('')}
       </div>
       ${renderInspector(activeNode)}
     </section>`;
@@ -639,7 +660,13 @@
 
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
-    if (!el) return;
+    if (!el) {
+      if (e.target.closest('#map-canvas') && !e.target.closest('.map-ctrls') && (state.mapSelected || state.mapZoom > 1.01)) {
+        resetMapView();
+        const slot = $('#map-slot'); if (slot) slot.innerHTML = renderMap();
+      }
+      return;
+    }
     const act = el.dataset.act;
     if (act === 'shift') {
       const next = document.documentElement.dataset.shift === 'night' ? 'day' : 'night';

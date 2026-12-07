@@ -240,14 +240,15 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Vertical 3-channel Soviet VU equalizer */
 .vu-row {
-  display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: end;
-  padding: 8px 10px; background: color-mix(in srgb, var(--bg) 70%, transparent);
+  display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 12px; align-items: center;
+  padding: 9px 11px; background: color-mix(in srgb, var(--bg) 70%, transparent);
   border: 1px solid var(--line); margin-bottom: 10px;
 }
 .blade.is-active .vu-row { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .14); }
-.vu-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; height: 42px; align-items: end; }
+.vu-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.vu-chan { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .vu-col {
-  position: relative; height: 100%; background: color-mix(in srgb, currentColor 12%, transparent);
+  position: relative; width: 100%; height: 38px; background: color-mix(in srgb, currentColor 12%, transparent);
   display: flex; align-items: flex-end;
 }
 .vu-col i {
@@ -256,8 +257,12 @@ button, input, select { font: inherit; color: inherit; }
 }
 .vu-col i.is-warn { background: var(--amber); }
 .vu-col i.is-hot { background: var(--red); }
-.vu-meta { font: 600 11px/1.45 var(--f-mono); text-align: right; }
-.blade__net { display: flex; justify-content: space-between; font: 500 11px var(--f-mono); opacity: .78; }
+.vu-lbl { font: 600 8.5px/1 var(--f-mono); opacity: .55; }
+.vu-meta { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; font: 600 11px/1.35 var(--f-mono); font-variant-numeric: tabular-nums; }
+.vu-meta span:nth-child(odd) { opacity: .62; }
+.vu-meta span:nth-child(even) { text-align: right; }
+.blade__net { display: flex; justify-content: space-between; font: 500 11px var(--f-mono); opacity: .82; margin-bottom: 6px; }
+.blade__foot { display: flex; justify-content: space-between; font: 500 10px var(--f-mono); opacity: .58; padding-top: 6px; border-top: 1px dashed var(--line); white-space: nowrap; }
 
 /* Right-side sticky Master Oscilloscope Inspector */
 .inspector {
