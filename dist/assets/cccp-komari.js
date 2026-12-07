@@ -72,6 +72,15 @@
     if (REGION_OVERRIDES[iso2]) return REGION_OVERRIDES[iso2];
     try { return regionNamesEn?.of(iso2)?.trim() || ''; } catch (e) { return ''; }
   }
+  function parseTags(raw) {
+    if (!raw) return [];
+    const arr = Array.isArray(raw) ? raw : String(raw).split(/[;；,，]/);
+    return arr.map((s) => String(s).trim()).filter(Boolean).map((s) => {
+      const m = s.match(/^(.+?)<([a-zA-Z0-9#-]+)>$/);
+      return m ? { text: m[1].trim(), color: m[2].trim() } : { text: s, color: '' };
+    });
+  }
+
   function flagHtml(iso2) {
     const code = iso2 && /^[A-Z]{2}$/.test(iso2) ? iso2 : 'UN';
     return `<img src="./assets/flags/${esc(code)}.svg" alt="${esc(code)}" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='./assets/flags/UN.svg';}">`;
@@ -259,6 +268,7 @@
               group: x.group || '默认分组', cpu_name: x.cpu_name || 'Unknown CPU', cpu_cores: x.cpu_cores || 1,
               mem_total: Number(x.mem_total) || 0, disk_total: Number(x.disk_total) || 0, os: x.os || 'Linux',
               virtualization: x.virtualization || 'KVM', expired_at: x.expired_at ? Date.parse(x.expired_at) : null,
+              tags: parseTags(x.tags), public_remark: String(x.public_remark || '').trim(),
               cpu: 0, ram: 0, disk: 0, up: 0, down: 0, totalUp: 0, totalDown: 0, uptime: 0, load: '—', conn: '—', online: false,
             };
           });
@@ -298,7 +308,7 @@
     const q = state.q.toLowerCase();
     const list = state.nodes.filter((n) => (state.group === 'all' || n.group === state.group)
       && (!state.regionFilter || iso2ToMapName(n.region) === state.regionFilter)
-      && (!q || `${n.name} ${n.region} ${n.group} ${n.os}`.toLowerCase().includes(q)));
+      && (!q || `${n.name} ${n.region} ${n.group} ${n.os} ${(n.tags || []).map((t) => t.text).join(' ')} ${n.public_remark || ''}`.toLowerCase().includes(q)));
     if (state.sort === 'cpu') return [...list].sort((a, b) => b.cpu - a.cpu);
     if (state.sort === 'ram') return [...list].sort((a, b) => b.ram - a.ram);
     if (state.sort === 'net') return [...list].sort((a, b) => (b.up + b.down) - (a.up + a.down));
@@ -532,7 +542,7 @@
 
       <footer class="foot">
         <span>Powered by Komari · Theme <a href="https://github.com/Bryant-Xue/cccp-komari-theme" target="_blank" rel="noopener" style="text-decoration:underline">CCCP (cccp-komari-theme)</a></span>
-        <span>v2.2.1 · ${state.demo ? 'DEMO' : 'LIVE'}</span>
+        <span>v2.3.0 · ${state.demo ? 'DEMO' : 'LIVE'}</span>
       </footer>`;
   }
 
@@ -633,6 +643,8 @@
         </div>
         <span class="stamp ${n.online ? 'stamp--green' : 'stamp--red'}" data-if="stamp">${n.online ? '在线' : '离线'}</span>
       </div>
+      ${(n.tags && n.tags.length) ? `<div class="blade__tags" style="margin-bottom:0">${n.tags.map((t) => `<span class="blade__tag">${esc(t.text)}</span>`).join('')}</div>` : ''}
+      ${n.public_remark ? `<div class="remark-box"><div class="label" style="margin-bottom:4px">Public Remark · 公开备注</div>${esc(n.public_remark)}</div>` : ''}
       <div class="inspector__crt ${lockAnim ? 'is-lock' : ''}">
         <div class="inspector__nums">
           <div><span class="label" style="color:rgba(238,231,215,.55)">CPU</span><b data-if="cpu" style="color:${n.cpu >= 80 ? '#E04B42' : '#EEE7D7'}">${n.cpu.toFixed(1)}%</b></div>
@@ -691,8 +703,9 @@
               <span>DSK</span><span data-f="disk">${n.disk.toFixed(0)}%</span>
             </div>
           </div>
+          ${(n.tags && n.tags.length) ? `<div class="blade__tags">${n.tags.slice(0, 4).map((t) => `<span class="blade__tag">${esc(t.text)}</span>`).join('')}</div>` : ''}
           <div class="blade__net"><span data-f="down">↓${fmtSpeed(n.down)}</span><span data-f="up-spd">↑${fmtSpeed(n.up)}</span></div>
-          <div class="blade__foot"><span data-f="up">${n.online ? `UP ${fmtUp(n.uptime)}` : '离线'}</span><span>${days != null ? `余 ${days}d` : `总 ${fmtBytes(n.totalDown + n.totalUp)}`}</span></div>
+          <div class="blade__foot"><span data-f="up">${n.online ? `UP ${fmtUp(n.uptime)}` : '离线'}</span><span>${n.public_remark ? '含备注 · ' : ''}${days != null ? `余 ${days}d` : `总 ${fmtBytes(n.totalDown + n.totalUp)}`}</span></div>
         </div>`;
       }).join('')}
       </div>

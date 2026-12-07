@@ -266,7 +266,20 @@ button, input, select { font: inherit; color: inherit; }
 .vu-meta span:nth-child(odd) { opacity: .62; }
 .vu-meta span:nth-child(even) { text-align: right; }
 .blade__net { display: flex; justify-content: space-between; font: 500 11px var(--f-mono); opacity: .82; margin-bottom: 6px; }
+.blade__tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.blade__tag {
+  display: inline-flex; align-items: center; padding: 1px 6px;
+  font: 600 9px/1.4 var(--f-mono); letter-spacing: .04em;
+  border: 1px solid var(--line-strong); border-radius: 1px;
+  background: color-mix(in srgb, var(--bg) 65%, transparent);
+}
+.blade.is-active .blade__tag { border-color: rgba(238, 231, 215, .28); background: rgba(255, 255, 255, .08); }
 .blade__foot { display: flex; justify-content: space-between; font: 500 10px var(--f-mono); opacity: .58; padding-top: 6px; border-top: 1px dashed var(--line); white-space: nowrap; }
+.remark-box {
+  padding: 10px 12px; background: color-mix(in srgb, var(--bg) 78%, transparent);
+  border: 1px solid var(--line); border-left: 2px solid var(--gold);
+  font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+}
 
 /* Right-side sticky Master Oscilloscope Inspector */
 .inspector {
