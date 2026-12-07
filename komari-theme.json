@@ -1,0 +1,43 @@
+{
+  "name": "CCCP · Polaris-VI",
+  "short": "cccp-polaris",
+  "description": "Central Telemetry Bureau of Polaris-VI — 苏联构成主义 / 工业现代主义风格 Komari 服务器监控主题（以 komari-zen-verge 为蓝本）",
+  "version": "1.0.0",
+  "author": "Polaris-VI",
+  "preview": "preview.svg",
+  "configuration": {
+    "type": "managed",
+    "data": [
+      {
+        "key": "shift_mode",
+        "name": "默认值班模式",
+        "type": "select",
+        "options": "day,night,auto",
+        "default": "day",
+        "help": "day = 日班（米白纸面），night = 夜班（工业黑），auto = 跟随系统"
+      },
+      {
+        "key": "default_view",
+        "name": "默认节点视图",
+        "type": "select",
+        "options": "grid,table",
+        "default": "grid",
+        "help": "grid = 构成主义卡片矩阵，table = 工业数据表格"
+      },
+      {
+        "key": "motto",
+        "name": "顶部指令标语",
+        "type": "string",
+        "default": "每一颗 CPU 核心，都在为共同的计划运转。",
+        "help": "显示在监控总览页眉下方"
+      },
+      {
+        "key": "show_billing",
+        "name": "显示到期与计费标签",
+        "type": "switch",
+        "default": true,
+        "help": "在节点卡片中展示剩余服役期标签"
+      }
+    ]
+  }
+}
